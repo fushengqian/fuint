@@ -371,7 +371,7 @@ public class BookItemServiceImpl extends ServiceImpl<MtBookItemMapper, MtBookIte
     }
 
     /**
-     * 获取预约单数量
+     * 获取待确认预约单数量（全部 status=A，用于商户端首页角标；时间参数保留兼容）
      * */
     @Override
     public Long getBookCount(Integer merchantId, Integer storeId, Date beginTime, Date endTime) {
@@ -380,8 +380,7 @@ public class BookItemServiceImpl extends ServiceImpl<MtBookItemMapper, MtBookIte
         if (storeId != null && storeId > 0) {
             lambdaQueryWrapper.eq(MtBookItem::getStoreId, storeId);
         }
-        lambdaQueryWrapper.ge(MtBookItem::getCreateTime, beginTime);
-        lambdaQueryWrapper.le(MtBookItem::getCreateTime, endTime);
+        lambdaQueryWrapper.eq(MtBookItem::getStatus, BookStatusEnum.CREATED.getKey());
         return mtBookItemMapper.selectCount(lambdaQueryWrapper);
     }
 }

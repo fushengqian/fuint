@@ -318,7 +318,7 @@ public class CommissionReportServiceImpl implements CommissionReportService {
     /**
      * 累计邀请人数（一级邀请且状态有效）
      */
-    private Integer getInviteCount(Integer merchantId, Integer userId) {
+    private int getInviteCount(Integer merchantId, Integer userId) {
         LambdaQueryWrapper<MtCommissionRelation> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(MtCommissionRelation::getUserId, userId);
         wrapper.eq(MtCommissionRelation::getLevel, 1);
@@ -326,7 +326,8 @@ public class CommissionReportServiceImpl implements CommissionReportService {
         if (merchantId != null && merchantId > 0) {
             wrapper.eq(MtCommissionRelation::getMerchantId, merchantId);
         }
-        return commissionRelationMapper.selectCount(wrapper);
+        Number count = commissionRelationMapper.selectCount(wrapper);
+        return count == null ? 0 : count.intValue();
     }
 
     /**

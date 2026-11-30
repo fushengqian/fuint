@@ -762,7 +762,7 @@ public class RefundServiceImpl extends ServiceImpl<MtRefundMapper, MtRefund> imp
     }
 
     /**
-     * 获取待审核售后单数量
+     * 获取待审核售后单数量（全部待审核，用于商户端首页角标；时间参数保留兼容）
      * */
     @Override
     public Long getRefundTodoCount(Integer merchantId, Integer storeId, Date beginTime, Date endTime) {
@@ -772,8 +772,6 @@ public class RefundServiceImpl extends ServiceImpl<MtRefundMapper, MtRefund> imp
             lambdaQueryWrapper.eq(MtRefund::getStoreId, storeId);
         }
         lambdaQueryWrapper.eq(MtRefund::getStatus, RefundStatusEnum.CREATED.getKey());
-        lambdaQueryWrapper.ge(MtRefund::getCreateTime, beginTime);
-        lambdaQueryWrapper.le(MtRefund::getCreateTime, endTime);
         return mtRefundMapper.selectCount(lambdaQueryWrapper);
     }
 }
