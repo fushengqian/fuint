@@ -4,6 +4,7 @@ import com.fuint.repository.bean.MemberTopBean;
 import com.fuint.repository.model.MtUser;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Update;
 
 import java.math.BigDecimal;
 import java.util.Date;
@@ -44,5 +45,11 @@ public interface MtUserMapper extends BaseMapper<MtUser> {
     List<Integer> getUserIdList(@Param("merchantId") Integer merchantId, @Param("storeId") Integer storeId);
 
     List<MtUser> searchMembers(@Param("merchantId") Integer merchantId, @Param("keyword") String keyword);
+
+    /**
+     * 原子更新会员积分（POINT = POINT + 变动值，变动值为负即扣减）
+     */
+    @Update("UPDATE mt_user SET POINT = POINT + #{amount} WHERE ID = #{userId}")
+    int updatePoint(@Param("userId") Integer userId, @Param("amount") Integer amount);
 
 }

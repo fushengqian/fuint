@@ -3,6 +3,7 @@ package com.fuint.repository.mapper;
 import com.fuint.repository.model.MtOrder;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Update;
 import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
@@ -43,4 +44,10 @@ public interface MtOrderMapper extends BaseMapper<MtOrder> {
 
     List<MtOrder> getTobeCommissionOrderList(@Param("dateTime") String dateTime);
 
+    /**
+     * 支付状态条件更新守门：仅当支付状态仍为 fromStatus 时更新为 payStatus
+     * 返回 0 行表示已被其它请求（回调重试/定时查单/其它支付路径）处理过，调用方应幂等返回
+     */
+    @Update("UPDATE mt_order SET PAY_STATUS = #{payStatus} WHERE ID = #{orderId} AND PAY_STATUS = #{fromStatus}")
+    int updatePayStatusGuard(@Param("orderId") Integer orderId, @Param("payStatus") String payStatus, @Param("fromStatus") String fromStatus);
 }

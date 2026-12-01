@@ -17,6 +17,7 @@ import com.fuint.framework.exception.BusinessCheckException;
 import com.fuint.framework.pagination.PaginationResponse;
 import com.fuint.framework.web.ResponseObject;
 import com.fuint.module.clientApi.request.RefundListRequest;
+import org.springframework.beans.factory.annotation.Autowired;
 import com.fuint.repository.mapper.*;
 import com.fuint.repository.model.*;
 import com.fuint.utils.StringUtil;
@@ -49,6 +50,9 @@ public class RefundServiceImpl extends ServiceImpl<MtRefundMapper, MtRefund> imp
     private static final Logger logger = LoggerFactory.getLogger(RefundServiceImpl.class);
 
     private MtPointMapper mtPointMapper;
+
+    @Autowired
+    private MtUserMapper mtUserMapper;
 
     private MtRefundMapper mtRefundMapper;
 
@@ -605,14 +609,20 @@ public class RefundServiceImpl extends ServiceImpl<MtRefundMapper, MtRefund> imp
         if (pointList != null && pointList.size() > 0) {
             Integer pointNum = pointList.get(0).getAmount();
             if (pointNum > 0) {
-                Integer amount = pointNum - (pointNum) * 2;
-                MtPoint mtPoint = new MtPoint();
-                mtPoint.setAmount(amount.intValue());
-                mtPoint.setUserId(orderInfo.getUserId());
-                mtPoint.setOrderSn(orderInfo.getOrderSn());
-                mtPoint.setDescription("退款￥" + orderInfo.getPayAmount() + "退回" + pointNum + "积分");
-                mtPoint.setOperator(refundDto.getOperator() == null ? "系统" : refundDto.getOperator());
-                pointService.addPoint(mtPoint);
+                MtUser refundUser = mtUserMapper.selectById(orderInfo.getUserId());
+                // 会员积分可能已被消费，不足时不再收回，避免卡住退款流程
+                if (refundUser == null || refundUser.getPoint() == null || refundUser.getPoint() < pointNum) {
+                    logger.warn("退款收回积分时会员积分不足或会员不存在，跳过收回: orderId={}, need={}, userId={}", orderInfo.getId(), pointNum, orderInfo.getUserId());
+                } else {
+                    Integer amount = pointNum - (pointNum) * 2;
+                    MtPoint mtPoint = new MtPoint();
+                    mtPoint.setAmount(amount.intValue());
+                    mtPoint.setUserId(orderInfo.getUserId());
+                    mtPoint.setOrderSn(orderInfo.getOrderSn());
+                    mtPoint.setDescription("退款￥" + orderInfo.getPayAmount() + "退回" + pointNum + "积分");
+                    mtPoint.setOperator(refundDto.getOperator() == null ? "系统" : refundDto.getOperator());
+                    pointService.addPoint(mtPoint);
+                }
             }
         }
 
@@ -623,12 +633,14 @@ public class RefundServiceImpl extends ServiceImpl<MtRefundMapper, MtRefund> imp
         if (orderGoodsList != null && orderGoodsList.size() > 0) {
             for (MtOrderGoods mtOrderGoods : orderGoodsList) {
                  MtGoods mtGoods = mtGoodsMapper.selectById(mtOrderGoods.getGoodsId());
-                 mtGoods.setStock(mtOrderGoods.getNum() + mtGoods.getStock());
-                 mtGoodsMapper.updateById(mtGoods);
+                 // 商品已不存在，跳过库存回补
+                 if (mtGoods == null) {
+                     continue;
+                 }
+                 // 原子回补库存
+                 mtGoodsMapper.restoreStock(mtOrderGoods.getGoodsId(), mtOrderGoods.getNum());
                  if (mtOrderGoods.getSkuId() != null && mtOrderGoods.getSkuId() > 0) {
-                     MtGoodsSku mtGoodsSku = mtGoodsSkuMapper.selectById(mtOrderGoods.getSkuId());
-                     mtGoodsSku.setStock(mtGoodsSku.getStock() + mtOrderGoods.getNum());
-                     mtGoodsSkuMapper.updateById(mtGoodsSku);
+                     mtGoodsSkuMapper.restoreStock(mtOrderGoods.getSkuId(), mtOrderGoods.getNum());
                  }
                  // 生成入库记录
                  stockService.addStockRecord(orderInfo.getMerchantId(), orderInfo.getStoreId(), mtOrderGoods.getGoodsId(), mtOrderGoods.getSkuId(), "increase", mtOrderGoods.getNum().doubleValue(), "订单退款恢复库存，订单号：" + orderInfo.getOrderSn());

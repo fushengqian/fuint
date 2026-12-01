@@ -163,19 +163,24 @@ public class PointServiceImpl extends ServiceImpl<MtPointMapper, MtPoint> implem
         }
 
         MtUser mtUser = mtUserMapper.selectById(mtPoint.getUserId());
+        if (mtUser == null || mtUser.getPoint() == null) {
+            throw new BusinessCheckException("会员不存在，积分变更失败");
+        }
         Integer newAmount = mtUser.getPoint() + mtPoint.getAmount();
         if (newAmount < 0) {
-            return;
+            logger.error("会员积分不足: userId={}, 当前积分={}, 变动={}", mtUser.getId(), mtUser.getPoint(), mtPoint.getAmount());
+            throw new BusinessCheckException("会员积分不足，操作失败");
         }
-        mtUser.setPoint(newAmount);
         if (mtUser.getStoreId() != null) {
             mtPoint.setStoreId(mtUser.getStoreId());
         }
         mtPoint.setMerchantId(mtUser.getMerchantId());
-        int result = mtUserMapper.updateById(mtUser);
+        // 原子更新积分（POINT = POINT + 变动值），防止并发丢失更新
+        int result = mtUserMapper.updatePoint(mtUser.getId(), mtPoint.getAmount());
         if (result <= 0) {
             throw new BusinessCheckException("会员积分修改失败");
         }
+        mtUser.setPoint(newAmount);
         mtPointMapper.insert(mtPoint);
 
         // 短信与订阅消息属于外部 HTTP 调用，放到事务提交之后执行，避免长时间占用 mt_user 行锁

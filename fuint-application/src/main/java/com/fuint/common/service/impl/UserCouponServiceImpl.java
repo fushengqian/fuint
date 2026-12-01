@@ -1,5 +1,7 @@
 package com.fuint.common.service.impl;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -43,6 +45,8 @@ import java.util.*;
 @Service
 @AllArgsConstructor(onConstructor_= {@Lazy})
 public class UserCouponServiceImpl extends ServiceImpl<MtUserCouponMapper, MtUserCoupon> implements UserCouponService {
+
+    private static final Logger logger = LoggerFactory.getLogger(UserCouponServiceImpl.class);
 
     private MtUserCouponMapper mtUserCouponMapper;
 
@@ -314,6 +318,13 @@ public class UserCouponServiceImpl extends ServiceImpl<MtUserCouponMapper, MtUse
         MtUser userInfo = memberService.queryMemberById(userId);
         if (userInfo == null) {
             throw new BusinessCheckException(Message.USER_NOT_EXIST);
+        }
+
+        // 幂等保护：同一订单已发放过储值卡则直接返回，防止回调重试或并发重复入账
+        Long storedCount = mtUserCouponMapper.selectCount(new LambdaQueryWrapper<MtUserCoupon>().eq(MtUserCoupon::getOrderId, orderId));
+        if (storedCount != null && storedCount > 0) {
+            logger.warn("订单{}已发放过储值卡，跳过重复入账", orderId);
+            return true;
         }
 
         String[] paramArr = param.split(",");
@@ -658,6 +669,15 @@ public class UserCouponServiceImpl extends ServiceImpl<MtUserCouponMapper, MtUse
         if (num == null || num <= 0) {
             num = 1.0;
         }
+        // 幂等保护：同一订单同一卡券按已发放数量对账，防止回调重试或并发重复发卡
+        Long issuedCount = mtUserCouponMapper.selectCount(new LambdaQueryWrapper<MtUserCoupon>()
+                .eq(MtUserCoupon::getOrderId, orderId).eq(MtUserCoupon::getCouponId, couponId));
+        int issuedNum = (issuedCount == null ? 0 : issuedCount.intValue());
+        if (issuedNum >= num.intValue()) {
+            logger.warn("订单{}的卡券{}已发放{}张，跳过重复发卡", orderId, couponId, issuedNum);
+            return true;
+        }
+        num = num - issuedNum;
         MtOrder orderInfo = orderService.getOrderInfo(orderId);
         Integer storeId = 0;
         if (orderInfo != null) {

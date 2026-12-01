@@ -215,6 +215,9 @@ public class ClientPayController extends BaseController {
                             }
                         } else {
                             logger.error("订单{}已经支付，orderInfo.getStatus() = {}, CREATED.getKey() = {}", orderSn, orderInfo.getStatus(), OrderStatusEnum.CREATED.getKey());
+                            // 已支付也要返回成功应答，避免微信持续重试
+                            weixinService.processRespXml(response, true);
+                            return;
                         }
                     } else {
                         logger.error("回调金额与支付金额不匹配 tranAmount = {}, payAmount = {}, compareFlag = {}", tranAmount, orderInfo.getPayAmount(), compareFlag);
