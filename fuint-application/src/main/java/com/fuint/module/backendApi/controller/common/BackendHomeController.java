@@ -19,6 +19,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.text.ParseException;
+import java.math.BigDecimal;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.List;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -33,6 +39,8 @@ import java.util.Map;
 @AllArgsConstructor
 @RequestMapping(value = "/backendApi/home")
 public class BackendHomeController extends BaseController {
+
+    private static final org.slf4j.Logger logger = org.slf4j.LoggerFactory.getLogger(BackendHomeController.class);
 
     /**
      * 订单服务接口
@@ -102,6 +110,79 @@ public class BackendHomeController extends BaseController {
         Map<String, Object> result = new HashMap<>();
         result.put("orderInfo", orderInfo);
 
+        return getSuccessResult(result);
+    }
+    /**
+     * 交易额趋势（日：截至所选日期近30日；月：所选年份12个月）
+     */
+    @Operation(summary="交易额趋势")
+    @RequestMapping(value = "/tradeTrend", method = RequestMethod.GET)
+    @CrossOrigin
+    public ResponseObject tradeTrend(HttpServletRequest request) {
+        String type = request.getParameter("type") == null ? "day" : request.getParameter("type");
+        String dateStr = request.getParameter("date");
+        String yearStr = request.getParameter("year");
+
+        AccountInfo accountInfo = TokenUtil.getAccountInfo();
+        Integer merchantId = accountInfo.getMerchantId() == null ? 0 : accountInfo.getMerchantId();
+        Integer storeId = accountInfo.getStoreId() == null ? 0 : accountInfo.getStoreId();
+
+        List<String> labels = new ArrayList<>();
+        List<BigDecimal> values = new ArrayList<>();
+
+        if ("month".equals(type)) {
+            int year = Calendar.getInstance().get(Calendar.YEAR);
+            if (StringUtil.isNotEmpty(yearStr)) {
+                try {
+                    year = Integer.parseInt(yearStr);
+                } catch (NumberFormatException e) {
+                    logger.warn("交易额趋势年份参数非法: {}", yearStr);
+                }
+            }
+            for (int month = 1; month <= 12; month++) {
+                Calendar cal = Calendar.getInstance();
+                cal.clear();
+                cal.set(year, month - 1, 1, 0, 0, 0);
+                Date beginTime = cal.getTime();
+                cal.add(Calendar.MONTH, 1);
+                cal.add(Calendar.MILLISECOND, -1);
+                Date endTime = cal.getTime();
+                labels.add(String.format("%d-%02d", year, month));
+                BigDecimal payMoney = orderService.getPayMoney(merchantId, storeId, beginTime, endTime);
+                values.add(payMoney == null ? BigDecimal.ZERO : payMoney);
+            }
+        } else {
+            Date endDate = new Date();
+            if (StringUtil.isNotEmpty(dateStr)) {
+                try {
+                    endDate = new SimpleDateFormat("yyyy-MM-dd").parse(dateStr);
+                } catch (Exception e) {
+                    logger.warn("交易额趋势日期参数非法: {}", dateStr);
+                }
+            }
+            for (int i = 29; i >= 0; i--) {
+                Calendar cal = Calendar.getInstance();
+                cal.setTime(endDate);
+                cal.add(Calendar.DATE, -i);
+                cal.set(Calendar.HOUR_OF_DAY, 0);
+                cal.set(Calendar.MINUTE, 0);
+                cal.set(Calendar.SECOND, 0);
+                cal.set(Calendar.MILLISECOND, 0);
+                Date beginTime = cal.getTime();
+                cal.set(Calendar.HOUR_OF_DAY, 23);
+                cal.set(Calendar.MINUTE, 59);
+                cal.set(Calendar.SECOND, 59);
+                cal.set(Calendar.MILLISECOND, 999);
+                Date endTime = cal.getTime();
+                labels.add(DateUtil.formatDate(beginTime, "yyyy-MM-dd"));
+                BigDecimal payMoney = orderService.getPayMoney(merchantId, storeId, beginTime, endTime);
+                values.add(payMoney == null ? BigDecimal.ZERO : payMoney);
+            }
+        }
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("labels", labels);
+        result.put("data", values);
         return getSuccessResult(result);
     }
 }

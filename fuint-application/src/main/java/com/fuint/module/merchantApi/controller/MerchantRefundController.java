@@ -138,7 +138,14 @@ public class MerchantRefundController extends BaseController {
         AccountInfo accountInfo = new AccountInfo();
         accountInfo.setAccountName(staffInfo.getRealName());
         accountInfo.setMerchantId(staffInfo.getMerchantId());
-        MtRefund mtRefund = refundService.updateRefund(refundDto, accountInfo);
+        accountInfo.setStoreId(staffInfo.getStoreId());
+        MtRefund mtRefund;
+        // 状态改为已完成时走同意售后流程：发起渠道退款、订单置为已退款，并回补余额/积分/卡券/库存
+        if (RefundStatusEnum.COMPLETE.getKey().equals(param.getStatus())) {
+            mtRefund = refundService.agreeRefund(refundDto, accountInfo);
+        } else {
+            mtRefund = refundService.updateRefund(refundDto, accountInfo);
+        }
         return getSuccessResult(mtRefund);
     }
 }
