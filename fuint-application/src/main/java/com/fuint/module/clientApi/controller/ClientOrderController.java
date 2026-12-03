@@ -185,6 +185,14 @@ public class ClientOrderController extends BaseController {
             param.put("user_id", userInfo.getId());
             List<MtOrder> data = orderService.getOrderListByParams(param);
             result.put("toPay", data.size());
+            // 待评价数量：复用订单列表 comment 口径（已完成且存在未评价商品）
+            OrderListParam commentParam = new OrderListParam();
+            commentParam.setUserId(userInfo.getId());
+            commentParam.setDataType("comment");
+            commentParam.setPage(1);
+            commentParam.setPageSize(1);
+            PaginationResponse commentData = orderService.getUserOrderList(commentParam);
+            result.put("comment", commentData.getTotalElements());
         }
 
         return getSuccessResult(result);

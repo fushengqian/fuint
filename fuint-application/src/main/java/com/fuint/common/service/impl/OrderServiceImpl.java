@@ -278,6 +278,13 @@ public class OrderServiceImpl extends ServiceImpl<MtOrderMapper, MtOrder> implem
             // 已完成
             payStatus = PayStatusEnum.SUCCESS.getKey();
             lambdaQueryWrapper.eq(MtOrder::getStatus, OrderStatusEnum.COMPLETE.getKey());
+        } else if (dataType.equals("comment")) {
+            // 待评价：已完成订单中存在未评价的商品
+            status = OrderStatusEnum.COMPLETE.getKey();
+            payStatus = PayStatusEnum.SUCCESS.getKey();
+            lambdaQueryWrapper.exists("SELECT 1 FROM mt_order_goods og " +
+                    "LEFT JOIN mt_goods_comment c ON c.ORDER_GOODS_ID = og.ID AND (c.STATUS IS NULL OR c.STATUS <> 'D') " +
+                    "WHERE og.ORDER_ID = mt_order.ID AND (og.STATUS IS NULL OR og.STATUS <> 'D') AND c.ID IS NULL");
         }
 
         if (StringUtil.isNotEmpty(orderSn)) {
