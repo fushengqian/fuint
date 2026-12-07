@@ -137,23 +137,50 @@ public class SourceServiceImpl extends ServiceImpl<TSourceMapper, TSource> imple
                 router.setHidden(false);
             }
             router.setName(menu.getEname());
+            List<TreeNode> cMenus = menu.getChildrens();
             if (menu.getLevel() == 1) {
                 router.setComponent("Layout");
                 router.setPath("/" + menu.getEname().toLowerCase());
                 router.setRedirect("noRedirect");
                 router.setAlwaysShow(true);
+                // 顶级页面菜单（如二级页面改成一级）：Layout 只是框架没有页面内容，
+                // 把页面视图包成唯一子路由（按钮权限子节点挂到该子路由下），
+                // alwaysShow=false 时侧边栏直接把页面显示为一级菜单项
+                boolean topHasPageChild = cMenus != null && cMenus.stream()
+                        .anyMatch(c -> c.getIsMenu() == 1);
+                if (menu.getIsMenu() == 1 && !topHasPageChild) {
+                    router.setAlwaysShow(false);
+                    RouterVo page = new RouterVo();
+                    page.setName(menu.getEname());
+                    page.setHidden(false);
+                    page.setPath('/' + menu.getPath());
+                    page.setComponent(menu.getPath());
+                    page.setMeta(new MetaVo(menu.getName(), menu.getNewIcon(), false, null));
+                    if (cMenus != null && !cMenus.isEmpty()) {
+                        page.setChildren(buildMenus(cMenus));
+                    }
+                    List<RouterVo> pageChildren = new LinkedList<>();
+                    pageChildren.add(page);
+                    router.setChildren(pageChildren);
+                }
             } else {
-                if (menu.getIsMenu() == 2) {
+                // 兼容「从一级菜单改成二级目录时类型没同步改为目录」的历史数据
+                // （如分佣提成 commission，is_menu=1 却挂着 4 个页面子节点），
+                // 这类节点同样必须作为路由容器，否则 component 取 path 找不到视图导致 404
+                boolean hasPageChild = cMenus != null && cMenus.stream()
+                        .anyMatch(c -> c.getIsMenu() == 1);
+                if (menu.getIsMenu() == 2 || hasPageChild) {
                     router.setAlwaysShow(true);
+                    // 目录节点只作为路由容器，不能把 path 当视图路径
+                    router.setComponent("ParentView");
                 } else {
                     router.setAlwaysShow(false);
+                    router.setComponent(menu.getPath());
                 }
-                router.setComponent(menu.getPath());
                 router.setPath('/' + menu.getPath());
             }
             router.setMeta(new MetaVo(menu.getName(), menu.getNewIcon(), false, null));
-            List<TreeNode> cMenus = menu.getChildrens();
-            if (cMenus != null && !cMenus.isEmpty() && cMenus.size() > 0) {
+            if (router.getChildren() == null && cMenus != null && !cMenus.isEmpty() && cMenus.size() > 0) {
                 router.setChildren(buildMenus(cMenus));
             }
             routers.add(router);
