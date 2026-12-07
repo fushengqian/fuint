@@ -114,6 +114,24 @@ public class BackendHomeController extends BaseController {
         result.setTodayOrderAmount(todayOrderAmount == null ? BigDecimal.ZERO : todayOrderAmount);
         result.setYesterdayOrderAmount(yesterdayOrderAmount == null ? BigDecimal.ZERO : yesterdayOrderAmount);
 
+        // 当月交易金额（应收，本月1日至今）
+        Calendar monthCal = Calendar.getInstance();
+        monthCal.set(Calendar.DAY_OF_MONTH, 1);
+        monthCal.set(Calendar.HOUR_OF_DAY, 0);
+        monthCal.set(Calendar.MINUTE, 0);
+        monthCal.set(Calendar.SECOND, 0);
+        monthCal.set(Calendar.MILLISECOND, 0);
+        BigDecimal monthOrderAmount = mtOrderMapper.getOrderAmountByTime(merchantId, storeId, monthCal.getTime(), new Date());
+        result.setMonthOrderAmount(monthOrderAmount == null ? BigDecimal.ZERO : monthOrderAmount);
+
+        // 上月同期（上月1日00:00 ~ 上月今日此刻）
+        Calendar lastMonthBeginCal = (Calendar) monthCal.clone();
+        lastMonthBeginCal.add(Calendar.MONTH, -1);
+        Calendar lastMonthSameCal = Calendar.getInstance();
+        lastMonthSameCal.add(Calendar.MONTH, -1);
+        BigDecimal lastMonthOrderAmount = mtOrderMapper.getOrderAmountByTime(merchantId, storeId, lastMonthBeginCal.getTime(), lastMonthSameCal.getTime());
+        result.setLastMonthOrderAmount(lastMonthOrderAmount == null ? BigDecimal.ZERO : lastMonthOrderAmount);
+
         // 今日商品成本与毛利润（毛利润 = 实收金额 - 商品成本）
         BigDecimal todayPayMoney = orderService.getPayMoney(merchantId, storeId, dayBegin, dayEnd);
         BigDecimal yesterdayPayMoney = orderService.getPayMoney(merchantId, storeId, yesterdayBegin, yesterdaySame);

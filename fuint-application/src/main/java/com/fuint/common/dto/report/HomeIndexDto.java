@@ -43,6 +43,12 @@ public class HomeIndexDto implements Serializable {
     @Schema(description="今日交易金额（应收，含未支付）")
     private BigDecimal todayOrderAmount;
 
+    @Schema(description="当月交易金额（应收，本月1日至今）")
+    private BigDecimal monthOrderAmount;
+
+    @Schema(description="上月同期交易金额（上月1日至上月今日此刻）")
+    private BigDecimal lastMonthOrderAmount;
+
     @Schema(description="今日商品成本")
     private BigDecimal todayCost;
 
@@ -70,7 +76,7 @@ public class HomeIndexDto implements Serializable {
     @Schema(description="昨日同时段毛利润")
     private BigDecimal yesterdayProfit;
 
-    @Schema(description="售后订单待处理数")
+    @Schema(description="待处理售后订单数")
     private Integer todoRefund;
 
     @Schema(description="预约待确认数")
