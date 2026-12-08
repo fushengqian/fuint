@@ -174,6 +174,29 @@ public class BookServiceImpl extends ServiceImpl<MtBookMapper, MtBook> implement
      * @param fillDate 填充日期
      * @return
      */
+    /**
+     * 解析可预约日期，兼容 yyyy-MM-dd、yyyy/MM/dd 及带时间的写法；
+     * 历史脏数据（如 Java 风格 pattern 被误当日期保存的 yyyy-10-Th）返回 null，由调用方跳过，
+     * 避免单个非法日期让整个预约项目详情接口报错
+     */
+    private Date parseServiceDate(String date) {
+        if (StringUtil.isEmpty(date)) {
+            return null;
+        }
+        String value = date.trim();
+        if (value.length() >= 10) {
+            String day = value.substring(0, 10).replace('/', '-');
+            try {
+                return DateUtil.parseDate(day + " 23:59:59");
+            } catch (ParseException e) {
+                logger.warn("可预约日期格式非法：{}", value);
+                return null;
+            }
+        }
+        logger.warn("可预约日期格式非法：{}", value);
+        return null;
+    }
+
     @Override
     public BookDto getBookById(Integer id, boolean fillDate) throws ParseException {
         BookDto bookDto = new BookDto();
@@ -206,7 +229,10 @@ public class BookServiceImpl extends ServiceImpl<MtBookMapper, MtBook> implement
             List<String> dates = Arrays.asList(serviceDates.split(",").clone());
             if (dates.size() > 0) {
                 for (String date : dates) {
-                    Date currentDate = DateUtil.parseDate(date + " 23:59:59");
+                    Date currentDate = parseServiceDate(date);
+                    if (currentDate == null) {
+                        continue;
+                    }
                     Date now = new Date();
                     SimpleDateFormat format = new SimpleDateFormat("EEEE", Locale.CHINA);
                     String week = format.format(currentDate);
