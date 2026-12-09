@@ -36,4 +36,7 @@ public class LotteryRecordPage extends PageParam implements Serializable {
 
     @Schema(description="会员ID（会员端我的记录用）")
     private Integer userId;
+
+    @Schema(description="后台查询时隐藏待发放奖品的领奖凭证号，防止管理员冒领")
+    private boolean hideAwardSn;
 }

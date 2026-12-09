@@ -88,7 +88,8 @@ public class ClientLotteryController extends BaseController {
     public ResponseObject myRecord(HttpServletRequest request,
                                    @RequestParam(value = "page", required = false, defaultValue = "1") Integer page,
                                    @RequestParam(value = "pageSize", required = false, defaultValue = "20") Integer pageSize,
-                                   @RequestParam(value = "activityId", required = false) Integer activityId) throws BusinessCheckException {
+                                   @RequestParam(value = "activityId", required = false) Integer activityId,
+                                   @RequestParam(value = "isWin", required = false) String isWin) throws BusinessCheckException {
         UserInfo userInfo = TokenUtil.getUserInfo();
         Integer storeId = StringUtil.isEmpty(request.getHeader("storeId")) ? 0 : Integer.parseInt(request.getHeader("storeId"));
         LotteryRecordPage recordPage = new LotteryRecordPage();
@@ -96,6 +97,7 @@ public class ClientLotteryController extends BaseController {
         recordPage.setStoreId(storeId > 0 ? storeId : null);
         recordPage.setPage(page);
         recordPage.setPageSize(pageSize);
+        recordPage.setIsWin(isWin);
         if (activityId != null) {
             recordPage.setActivityId(activityId);
         }

@@ -726,7 +726,7 @@ public class OrderServiceImpl extends ServiceImpl<MtOrderMapper, MtOrder> implem
                  mtOrderGoodsMapper.insert(orderGoods);
                  // 扣减库存（原子操作：stock >= num 才扣减，防止并发超卖）
                  MtGoods goodsInfo = mtGoodsMapper.selectById(cart.getGoodsId());
-                 if (goodsInfo.getIsSingleSpec().equals(YesOrNoEnum.YES.getKey())) {
+                 if (YesOrNoEnum.YES.getKey().equals(goodsInfo.getIsSingleSpec())) {
                      // 单规格：原子扣减商品库存，0 行表示库存不足
                      if (mtGoodsMapper.reduceStock(cart.getGoodsId(), cart.getNum()) == 0) {
                          throw new BusinessCheckException("商品“" + goodsInfo.getName() + "”库存不足，订单提交失败");

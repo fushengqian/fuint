@@ -185,10 +185,13 @@ public class ClientGoodsController extends BaseController {
     public ResponseObject detail(@RequestBody GoodsInfoParam goodsInfoParam) throws BusinessCheckException {
         String goodsId = goodsInfoParam.getGoodsId() == null ? "0" : goodsInfoParam.getGoodsId();
         if (StringUtil.isEmpty(goodsId)) {
-            return getFailureResult(2000, "商品ID不能为空");
+            return getFailureResult(201, "商品ID不能为空");
         }
 
         GoodsDto goodsDto = goodsService.getGoodsDetail(Integer.parseInt(goodsId), false);
+        if (goodsDto == null) {
+            return getFailureResult(201, "该商品信息不存在");
+        }
 
         GoodsDetailDto goodsDetailDto = new GoodsDetailDto();
         goodsDetailDto.setGoodsNo(goodsDto.getGoodsNo());
@@ -254,7 +257,7 @@ public class ClientGoodsController extends BaseController {
                  }
             }
             dto.setValueList(valueList);
-            if (!goodsDetailDto.getIsSingleSpec().equals(YesOrNoEnum.YES.getKey())) {
+            if (!YesOrNoEnum.YES.getKey().equals(goodsDetailDto.getIsSingleSpec())) {
                 specDtoList.add(dto);
             }
         }
@@ -281,7 +284,7 @@ public class ClientGoodsController extends BaseController {
              skuDtoList.add(dto);
         }
 
-        if (goodsDetailDto.getIsSingleSpec().equals(YesOrNoEnum.YES.getKey())) {
+        if (YesOrNoEnum.YES.getKey().equals(goodsDetailDto.getIsSingleSpec())) {
             GoodsSkuDto dto = new GoodsSkuDto();
             dto.setId(0);
             dto.setLogo(goodsDetailDto.getLogo());

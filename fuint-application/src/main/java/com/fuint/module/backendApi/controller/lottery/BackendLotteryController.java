@@ -190,11 +190,13 @@ public class BackendLotteryController extends BaseController {
             recordPage.setStoreId(accountInfo.getStoreId());
         }
         recordPage.setMerchantId(accountInfo.getMerchantId());
+        // 后台查询隐藏待发放奖品的领奖凭证号，防止管理员冒领
+        recordPage.setHideAwardSn(true);
         PaginationResponse<LotteryRecordDto> paginationResponse = lotteryService.queryRecordListByPagination(recordPage);
         return getSuccessResult(paginationResponse);
-    }
+        }
 
-    @Operation(summary="发放失败重发/实物确认发放", method="GET")
+        @Operation(summary="发放失败重发/实物确认发放", method="GET")
     @RequestMapping(value = "/resend/{id}", method = RequestMethod.GET)
     @PreAuthorize("@pms.hasPermission('lottery:record')")
     public ResponseObject resend(@PathVariable("id") Integer id) throws BusinessCheckException {
@@ -218,6 +220,8 @@ public class BackendLotteryController extends BaseController {
             recordPage.setStoreId(accountInfo.getStoreId());
         }
         recordPage.setMerchantId(accountInfo.getMerchantId());
+        // 导出同样隐藏待发放奖品的领奖凭证号
+        recordPage.setHideAwardSn(true);
         List<LotteryRecordDto> recordList = lotteryService.queryRecordListForExport(recordPage);
 
         response.setContentType("text/csv;charset=UTF-8");

@@ -617,6 +617,11 @@ public class GoodsServiceImpl extends ServiceImpl<MtGoodsMapper, MtGoods> implem
             }
         }
 
+        // 历史数据 is_single_spec 可能为 null，按单规格(Y)兜底，避免下游 .equals() 触发 NPE
+        if (goodsInfo.getIsSingleSpec() == null) {
+            goodsInfo.setIsSingleSpec(YesOrNoEnum.YES.getKey());
+        }
+
         String basePath = settingService.getUploadBasePath();
         if (StringUtil.isNotEmpty(goodsInfo.getLogo())) {
             goodsInfo.setLogo(basePath + goodsInfo.getLogo());
@@ -632,7 +637,7 @@ public class GoodsServiceImpl extends ServiceImpl<MtGoodsMapper, MtGoods> implem
         goodsInfo.setSpecList(goodsSpecList);
 
         // sku列表
-        if (goodsInfo.getIsSingleSpec().equals(YesOrNoEnum.NO.getKey())) {
+        if (YesOrNoEnum.NO.getKey().equals(goodsInfo.getIsSingleSpec())) {
             List<MtGoodsSku> goodsSkuList = mtGoodsSkuMapper.selectByMap(param);
             goodsInfo.setSkuList(goodsSkuList);
             // 多规格商品的价格、库存数量
@@ -704,7 +709,7 @@ public class GoodsServiceImpl extends ServiceImpl<MtGoodsMapper, MtGoods> implem
         if (goodsList.size() > 0) {
             for (MtGoods mtGoods : goodsList) {
                 // 多规格商品价格、库存数量
-                if (mtGoods != null && mtGoods.getIsSingleSpec().equals(YesOrNoEnum.NO.getKey())) {
+                if (mtGoods != null && YesOrNoEnum.NO.getKey().equals(mtGoods.getIsSingleSpec())) {
                     Map<String, Object> param = new HashMap<>();
                     param.put("goods_id", mtGoods.getId().toString());
                     param.put("status", StatusEnum.ENABLED.getKey());
@@ -1038,7 +1043,7 @@ public class GoodsServiceImpl extends ServiceImpl<MtGoodsMapper, MtGoods> implem
                  }
                  if (mtGoods != null) {
                      // 单规格
-                     if (mtGoods.getIsSingleSpec().equals(YesOrNoEnum.YES.getKey())) {
+                     if (YesOrNoEnum.YES.getKey().equals(mtGoods.getIsSingleSpec())) {
                          if (StringUtil.isNotEmpty((sku.get(4)))) {
                              mtGoods.setPrice(new BigDecimal(sku.get(4)));
                          } else {
@@ -1062,7 +1067,7 @@ public class GoodsServiceImpl extends ServiceImpl<MtGoodsMapper, MtGoods> implem
                          mtGoodsMapper.updateById(mtGoods);
                      }
                      // 多规格
-                     if (mtGoods.getIsSingleSpec().equals(YesOrNoEnum.NO.getKey())) {
+                     if (YesOrNoEnum.NO.getKey().equals(mtGoods.getIsSingleSpec())) {
                          List<String> specIds = new ArrayList<>();
                          if (StringUtil.isNotEmpty(sku.get(2)) && StringUtil.isNotEmpty(sku.get(3))) {
                              String[] specNameList = sku.get(2).split(",");
@@ -1096,7 +1101,7 @@ public class GoodsServiceImpl extends ServiceImpl<MtGoodsMapper, MtGoods> implem
                  }
             }
             // 多规格商品，更新商品价格和库存
-            if (mtGoods != null && mtGoods.getIsSingleSpec().equals(YesOrNoEnum.NO.getKey())) {
+            if (mtGoods != null && YesOrNoEnum.NO.getKey().equals(mtGoods.getIsSingleSpec())) {
                 mtGoods.setStock(totalStock);
                 mtGoods.setPrice(price);
                 mtGoodsMapper.updateById(mtGoods);

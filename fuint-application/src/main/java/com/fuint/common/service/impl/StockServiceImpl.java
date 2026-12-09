@@ -143,7 +143,7 @@ public class StockServiceImpl extends ServiceImpl<MtStockMapper, MtStock> implem
 
             // 库存操作
             MtGoods goodsInfo = mtGoodsMapper.selectById(goodsId);
-            if (goodsInfo.getIsSingleSpec().equals(YesOrNoEnum.YES.getKey())) {
+            if (YesOrNoEnum.YES.getKey().equals(goodsInfo.getIsSingleSpec())) {
                 // 单规格库存
                 Double stock;
                 if (mtStock.getType().equals("increase")) {

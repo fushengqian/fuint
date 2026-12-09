@@ -239,6 +239,9 @@ public class BookServiceImpl extends ServiceImpl<MtBookMapper, MtBook> implement
                     DayDto day = new DayDto();
                     day.setWeek(week);
                     day.setDate(DateUtil.formatDate(currentDate, "MM-dd"));
+                    // 返回过滤后标准化的日期值(yyyy-MM-dd，不含时间)，前端提交预约时直接用它，
+                    // 避免用 serviceDates.split(",") 与已过滤的 dateList 索引错位
+                    day.setValue(DateUtil.formatDate(currentDate, "yyyy-MM-dd"));
                     if (now.compareTo(currentDate) <= 0) {
                         day.setEnable(true);
                     } else {
@@ -346,6 +349,11 @@ public class BookServiceImpl extends ServiceImpl<MtBookMapper, MtBook> implement
     public List<String> isBookable(BookableParam param) throws BusinessCheckException, ParseException {
        MtBook mtBook = mtBookMapper.selectById(param.getBookId());
        List<String> result = new ArrayList<>();
+       // 防御非法日期参数（如历史脏数据 yyyy-10-Th），避免 ParseException 导致 500
+       if (parseServiceDate(param.getDate()) == null) {
+           logger.warn("可预约日期参数非法：{}", param.getDate());
+           return result;
+       }
        if (mtBook == null) {
            throw new BusinessCheckException("预约项目不存在");
        }

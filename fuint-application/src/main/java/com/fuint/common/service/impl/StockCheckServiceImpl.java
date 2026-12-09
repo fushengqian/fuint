@@ -149,7 +149,7 @@ public class StockCheckServiceImpl extends ServiceImpl<MtStockCheckMapper, MtSto
             Double systemStock = 0.0;
             MtGoods goodsInfo = mtGoodsMapper.selectById(goodsId);
             if (goodsInfo != null) {
-                if (goodsInfo.getIsSingleSpec().equals(YesOrNoEnum.YES.getKey())) {
+                if (YesOrNoEnum.YES.getKey().equals(goodsInfo.getIsSingleSpec())) {
                     systemStock = goodsInfo.getStock() != null ? goodsInfo.getStock() : 0.0;
                 } else if (skuId != null && skuId > 0) {
                     MtGoodsSku goodsSku = mtGoodsSkuMapper.selectById(skuId);
@@ -247,7 +247,7 @@ public class StockCheckServiceImpl extends ServiceImpl<MtStockCheckMapper, MtSto
                 // 更新商品/SKU库存
                 MtGoods goodsInfo = mtGoodsMapper.selectById(goodsId);
                 if (goodsInfo != null) {
-                    if (goodsInfo.getIsSingleSpec().equals(YesOrNoEnum.YES.getKey())) {
+                    if (YesOrNoEnum.YES.getKey().equals(goodsInfo.getIsSingleSpec())) {
                         goodsInfo.setStock(actualStock);
                         mtGoodsMapper.updateById(goodsInfo);
                     } else if (skuId != null && skuId > 0) {

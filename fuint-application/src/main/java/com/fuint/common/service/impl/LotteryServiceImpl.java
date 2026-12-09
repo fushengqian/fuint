@@ -76,6 +76,12 @@ public class LotteryServiceImpl extends ServiceImpl<MtLotteryActivityMapper, MtL
     private static final Logger logger = LoggerFactory.getLogger(LotteryServiceImpl.class);
 
     /**
+     * 抽奖活动删除标记：STATUS 用 D 表示「停用」（见 mt_lottery_activity 表注释），
+     * 删除需与停用区分，故单列 X 作为删除标记，列表只排除 X，停用(D)仍正常展示。
+     */
+    private static final String ACTIVITY_STATUS_DELETED = "X";
+
+    /**
      * 转盘固定格位数
      */
     private static final int WHEEL_SLOT_SIZE = 8;
@@ -105,7 +111,8 @@ public class LotteryServiceImpl extends ServiceImpl<MtLotteryActivityMapper, MtL
     public PaginationResponse<LotteryActivityDto> queryActivityListByPagination(LotteryPage page) {
         Page<MtLotteryActivity> pageHelper = PageHelper.startPage(page.getPage(), page.getPageSize());
         LambdaQueryWrapper<MtLotteryActivity> wrapper = Wrappers.lambdaQuery();
-        wrapper.ne(MtLotteryActivity::getStatus, StatusEnum.DISABLE.getKey());
+        // 仅排除真正删除的活动；停用(D)属于正常状态，需在列表中可见（状态列展示「停用」）
+        wrapper.ne(MtLotteryActivity::getStatus, ACTIVITY_STATUS_DELETED);
         if (page.getMerchantId() != null && page.getMerchantId() > 0) {
             wrapper.eq(MtLotteryActivity::getMerchantId, page.getMerchantId());
         }
@@ -301,7 +308,8 @@ public class LotteryServiceImpl extends ServiceImpl<MtLotteryActivityMapper, MtL
 
     @Override
     public void deleteActivity(Integer id, String operator) throws BusinessCheckException {
-        updateStatus(id, StatusEnum.DISABLE.getKey(), operator);
+        // 删除用独立的 X 标记，避免与「停用(D)」混用导致停用活动从列表消失
+        updateStatus(id, ACTIVITY_STATUS_DELETED, operator);
     }
 
     @Override
@@ -316,6 +324,31 @@ public class LotteryServiceImpl extends ServiceImpl<MtLotteryActivityMapper, MtL
         }
         wrapper.orderByAsc(MtLotteryPrize::getSort).orderByAsc(MtLotteryPrize::getId);
         return mtLotteryPrizeMapper.selectList(wrapper);
+    }
+
+    /**
+     * 转盘奖品列表（draw 命中与 queryWheelPrizes 展示共用，保证「转到的格子」=「中的奖品」）：
+     * 1) 真实奖品排在「谢谢参与」(N) 型装饰奖品之前，避免装饰格挤掉真奖；
+     * 2) 只取前 8 格，与转盘格子数一致。
+     */
+    private List<MtLotteryPrize> getWheelPrizeList(Integer activityId) {
+        List<MtLotteryPrize> all = queryPrizeList(activityId, StatusEnum.ENABLED.getKey());
+        List<MtLotteryPrize> real = new ArrayList<>();
+        List<MtLotteryPrize> none = new ArrayList<>();
+        for (MtLotteryPrize prize : all) {
+            if (LotteryPrizeTypeEnum.NONE.getKey().equals(prize.getType())) {
+                none.add(prize);
+            } else {
+                real.add(prize);
+            }
+        }
+        real.addAll(none);
+        // 至少留 1 格给「谢谢参与」补位，确保未中奖时转盘有格子可停、stopIndex 能对上
+        int maxReal = Math.max(WHEEL_SLOT_SIZE - 1, 1);
+        if (real.size() > maxReal) {
+            return real.subList(0, maxReal);
+        }
+        return real;
     }
 
     /**
@@ -428,13 +461,7 @@ public class LotteryServiceImpl extends ServiceImpl<MtLotteryActivityMapper, MtL
         }
         // 每日限次（0=不限）
         if (activity.getDailyLimit() != null && activity.getDailyLimit() > 0) {
-            Date dayBegin = DateUtil.getDayBegin();
-            Date dayEnd = DateUtil.getDayEnd();
-            Long todayCount = mtLotteryRecordMapper.selectCount(Wrappers.<MtLotteryRecord>lambdaQuery()
-                    .eq(MtLotteryRecord::getActivityId, activityId)
-                    .eq(MtLotteryRecord::getUserId, userId)
-                    .ge(MtLotteryRecord::getCreateTime, dayBegin)
-                    .le(MtLotteryRecord::getCreateTime, dayEnd));
+            Long todayCount = getTodayDrawCount(activityId, userId);
             if (todayCount != null && todayCount >= activity.getDailyLimit()) {
                 throw new BusinessCheckException("今日抽奖次数已达上限");
             }
@@ -446,7 +473,8 @@ public class LotteryServiceImpl extends ServiceImpl<MtLotteryActivityMapper, MtL
         }
         // ④ 万分比随机命中（按格子顺序累加区间）
         MtLotteryPrize hitPrize = null;
-        List<MtLotteryPrize> prizeList = queryPrizeList(activityId, StatusEnum.ENABLED.getKey());
+        // 与转盘展示使用同一份、同一顺序的奖品列表，避免「转到谢谢参与却显示中奖」
+        List<MtLotteryPrize> prizeList = getWheelPrizeList(activityId);
         int random = ThreadLocalRandom.current().nextInt(10000);
         int accumulate = 0;
         for (MtLotteryPrize prize : prizeList) {
@@ -492,7 +520,11 @@ public class LotteryServiceImpl extends ServiceImpl<MtLotteryActivityMapper, MtL
         record.setPrizeName(hitPrize.getName());
         try {
             sendPrize(activity, hitPrize, user, record, bizStoreId);
-            record.setSendStatus(LotterySendStatusEnum.SUCCESS.getKey());
+            // 实物奖在 sendPrize 里已设为 WAIT（待核销领取），不能被覆盖成 SUCCESS；
+            // 积分/余额/卡券即时到账，才设为 SUCCESS
+            if (!LotteryPrizeTypeEnum.GOODS.getKey().equals(hitPrize.getType())) {
+                record.setSendStatus(LotterySendStatusEnum.SUCCESS.getKey());
+            }
         } catch (Exception e) {
             logger.error("抽奖发奖失败：activityId=" + activityId + ", prizeId=" + hitPrize.getId() + ", userId=" + userId, e);
             record.setSendStatus(LotterySendStatusEnum.FAIL.getKey());
@@ -549,6 +581,9 @@ public class LotteryServiceImpl extends ServiceImpl<MtLotteryActivityMapper, MtL
             userCoupon.setCouponId(coupon.getId());
             userCoupon.setGroupId(coupon.getGroupId());
             userCoupon.setType(coupon.getType());
+            userCoupon.setImage(coupon.getImage());
+            userCoupon.setAmount(coupon.getAmount());
+            userCoupon.setBalance(coupon.getAmount());
             userCoupon.setMerchantId(activity.getMerchantId());
             userCoupon.setStoreId(bizStoreId);
             userCoupon.setMobile(user.getMobile());
@@ -676,6 +711,7 @@ public class LotteryServiceImpl extends ServiceImpl<MtLotteryActivityMapper, MtL
                     dto.setUserName(user.getName());
                     dto.setMobile(user.getMobile());
                 }
+                maskAwardSnIfNeeded(page, dto);
                 dataList.add(dto);
             }
         }
@@ -686,6 +722,17 @@ public class LotteryServiceImpl extends ServiceImpl<MtLotteryActivityMapper, MtL
         paginationResponse.setTotalElements(pageHelper.getTotal());
         paginationResponse.setContent(dataList);
         return paginationResponse;
+    }
+
+    /**
+     * 后台查询时隐藏待发放(W)奖品的领奖凭证号，防止管理员凭凭证号冒领。
+     * 已发放(S)/发放失败(F)保留凭证号便于追溯；会员端查询不传 hideAwardSn，不受影响。
+     */
+    private void maskAwardSnIfNeeded(LotteryRecordPage page, LotteryRecordDto dto) {
+        if (page.isHideAwardSn()
+                && LotterySendStatusEnum.WAIT.getKey().equals(dto.getSendStatus())) {
+            dto.setAwardSn(null);
+        }
     }
 
     /**
@@ -704,6 +751,7 @@ public class LotteryServiceImpl extends ServiceImpl<MtLotteryActivityMapper, MtL
                     dto.setUserName(user.getName());
                     dto.setMobile(user.getMobile());
                 }
+                maskAwardSnIfNeeded(page, dto);
                 dataList.add(dto);
             }
         }
@@ -816,29 +864,50 @@ public class LotteryServiceImpl extends ServiceImpl<MtLotteryActivityMapper, MtL
         MtLotteryActivity activity = activityList.get(0);
         result.put("statusFlag", "A");
         result.put("activity", activity);
-        result.put("remainChance", queryRemainChance(activity.getId(), userId));
+        result.put("remainChance", queryRemainChance(activity, userId));
         result.put("wheelPrizes", queryWheelPrizes(activity.getId()));
         return result;
     }
 
     /**
-     * 我的剩余机会
+     * 我的剩余机会：不超过活动设置的每人每日上限（dailyLimit=0 不限）
+     * 每日口径按「当日已抽记录数」，与 draw 的限次校验保持一致
      */
-    private Integer queryRemainChance(Integer activityId, Integer userId) {
+    private Integer queryRemainChance(MtLotteryActivity activity, Integer userId) {
         MtLotteryChance chance = mtLotteryChanceMapper.selectOne(Wrappers.<MtLotteryChance>lambdaQuery()
-                .eq(MtLotteryChance::getActivityId, activityId)
+                .eq(MtLotteryChance::getActivityId, activity.getId())
                 .eq(MtLotteryChance::getUserId, userId)
                 .last("limit 1"));
-        if (chance == null) {
-            return 0;
+        int total = chance == null ? 0 : (chance.getTotal() == null ? 0 : chance.getTotal());
+        int used = chance == null ? 0 : (chance.getUsed() == null ? 0 : chance.getUsed());
+        int remain = Math.max(total - used, 0);
+        Integer dailyLimit = activity.getDailyLimit();
+        if (dailyLimit != null && dailyLimit > 0) {
+            Long todayCount = getTodayDrawCount(activity.getId(), userId);
+            int todayRemain = (int) Math.max(dailyLimit - (todayCount == null ? 0 : todayCount), 0);
+            remain = Math.min(remain, todayRemain);
         }
-        int total = chance.getTotal() == null ? 0 : chance.getTotal();
-        int used = chance.getUsed() == null ? 0 : chance.getUsed();
-        return Math.max(total - used, 0);
+        return remain;
     }
 
     /**
-     * 转盘格子列表（8格，奖品不足自动用谢谢参与补位）
+     * 当日已抽奖次数
+     */
+    private Long getTodayDrawCount(Integer activityId, Integer userId) {
+        Long todayCount = mtLotteryRecordMapper.selectCount(Wrappers.<MtLotteryRecord>lambdaQuery()
+                .eq(MtLotteryRecord::getActivityId, activityId)
+                .eq(MtLotteryRecord::getUserId, userId)
+                .ge(MtLotteryRecord::getCreateTime, DateUtil.getDayBegin())
+                .le(MtLotteryRecord::getCreateTime, DateUtil.getDayEnd()));
+        return todayCount == null ? 0L : todayCount;
+    }
+
+    /**
+     * 转盘格子列表（8格）：奖品尽量均匀分布，中间穿插「谢谢参与」。
+     * 排列规则：n 个真实奖品、8-n 个空位，空位平均分配到每个奖品之后，
+     * 因此 3 个奖品落在 0/3/6、4 个落在 0/2/4/6，不会出现奖品连排。
+     * 注意：draw 命中后 controller 在本列表里按 prizeId 定位 stopIndex，
+     * 因此展示与停止位置天然一致，无需额外换算。
      */
     @Override
     public List<Map<String, Object>> queryWheelPrizes(Integer activityId) throws BusinessCheckException {
@@ -846,32 +915,54 @@ public class LotteryServiceImpl extends ServiceImpl<MtLotteryActivityMapper, MtL
         if (activity == null) {
             throw new BusinessCheckException("活动不存在");
         }
-        List<MtLotteryPrize> prizeList = queryPrizeList(activityId, StatusEnum.ENABLED.getKey());
-        List<Map<String, Object>> slots = new ArrayList<>();
-        int index = 0;
-        for (MtLotteryPrize prize : prizeList) {
-            if (index >= WHEEL_SLOT_SIZE) {
-                break;
-            }
-            Map<String, Object> slot = new HashMap<>();
-            slot.put("index", index);
-            slot.put("prizeId", prize.getId());
-            slot.put("name", prize.getName());
-            slot.put("img", prize.getImg() == null ? "" : prize.getImg());
-            slot.put("type", prize.getType());
-            slots.add(slot);
-            index++;
-        }
+        List<MtLotteryPrize> prizeList = getWheelPrizeList(activityId);
         String tip = activity.getNotWinTip() == null ? "谢谢参与" : activity.getNotWinTip();
-        while (index < WHEEL_SLOT_SIZE) {
+
+        // 真实奖品（非 NONE 型），保持原概率顺序
+        List<MtLotteryPrize> real = new ArrayList<>();
+        for (MtLotteryPrize prize : prizeList) {
+            if (!LotteryPrizeTypeEnum.NONE.getKey().equals(prize.getType())) {
+                real.add(prize);
+            }
+        }
+        if (real.size() > WHEEL_SLOT_SIZE) {
+            real = real.subList(0, WHEEL_SLOT_SIZE);
+        }
+
+        // 构造展示序列：每个奖品后跟平均分配到的空位，null 代表「谢谢参与」空位
+        List<MtLotteryPrize> sequence = new ArrayList<>();
+        int n = real.size();
+        int emptyCount = WHEEL_SLOT_SIZE - n;
+        int base = n > 0 ? emptyCount / n : emptyCount;
+        int remainder = n > 0 ? emptyCount % n : 0;
+        for (int i = 0; i < n; i++) {
+            sequence.add(real.get(i));
+            int blanks = base + (i < remainder ? 1 : 0);
+            for (int b = 0; b < blanks; b++) {
+                sequence.add(null);
+            }
+        }
+        while (sequence.size() < WHEEL_SLOT_SIZE) {
+            sequence.add(null);
+        }
+
+        List<Map<String, Object>> slots = new ArrayList<>();
+        for (int index = 0; index < WHEEL_SLOT_SIZE; index++) {
             Map<String, Object> slot = new HashMap<>();
+            MtLotteryPrize prize = index < sequence.size() ? sequence.get(index) : null;
             slot.put("index", index);
-            slot.put("prizeId", null);
-            slot.put("name", tip);
-            slot.put("img", "");
-            slot.put("type", LotteryPrizeTypeEnum.NONE.getKey());
+            if (prize == null) {
+                slot.put("prizeId", null);
+                slot.put("name", tip);
+                slot.put("img", "");
+                slot.put("type", LotteryPrizeTypeEnum.NONE.getKey());
+            } else {
+                slot.put("prizeId", prize.getId());
+                slot.put("name", prize.getName());
+                slot.put("img", prize.getImg() == null ? "" : prize.getImg());
+                slot.put("type", prize.getType());
+            }
             slots.add(slot);
-            index++;
         }
         return slots;
     }
