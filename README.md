@@ -1,8 +1,9 @@
 # fuint会员营销系统介绍
 
 #### 介绍
-fuint会员营销系统是延禾技术（www.fuint.cn）完全自研的一套开源的实体店铺会员管理和营销系统。系统基于前后端分离的架构，后端采用Java SpringBoot3 + Mysql，前端基于当前流行的Uniapp，Vue3、Element UI Plus，支持小程序、h5。主要功能包含电子优惠券、储值卡、实体卡、集次卡（计次卡）、短信发送、储值卡、会员积分、会员等级权益体系，支付收款等会员日常营销工具。本系统适用于各类实体店铺，如生鲜、零售超市、酒吧、酒店、汽车4S店、鲜花店、奶茶店、甜品店、餐饮店、农家乐等，是实体店铺会员营销必备的一款利器。
+fuint会员营销系统是延禾技术完全自研的一套开源的实体店铺会员管理和营销系统。系统基于前后端分离的架构，后端采用Java SpringBoot3 + Mysql，前端基于当前流行的Uniapp，Vue3、Element UI Plus，支持小程序、h5。主要功能包含电子优惠券、储值卡、实体卡、集次卡（计次卡）、短信发送、储值卡、会员积分、会员等级权益体系，支付收款等会员日常营销工具。本系统适用于各类实体店铺，如生鲜、零售超市、酒吧、酒店、汽车4S店、鲜花店、奶茶店、甜品店、餐饮店、农家乐等，是实体店铺会员营销必备的一款利器。
 以下是会员端前台的页面展示：
+
 ![fuint会员端前台页面1](assets/g1.png)
 
 ![fuint会员端前台页面2](assets/g2.png)
@@ -24,9 +25,11 @@ fuint侧重于线下实体店的私域流量的运营，同时提供会员端小
 小程序前端仓库：https://gitee.com/fuint/fuintStoreSystemFront
 
 扫码小程序演示：
+
 ![fuint小程序演示](assets/miniapp.png)
 
 官网演示地址：
+
 1、官网：https://www.fuint.cn 点击 -> 系统演示，演示账号：fuint / 123456
 2、swagger接口文档：https://www.fuint.cn/fuint-application/swagger-ui.html
 
@@ -106,6 +109,7 @@ fuint侧重于线下实体店的私域流量的运营，同时提供会员端小
 ![收银界面-发起结算](assets/cashier-1.png)
 
 系统导图：
+
 ![fuint脑图](assets/system.png)
 
 #### 开发计划
