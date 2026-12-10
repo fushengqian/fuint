@@ -5,6 +5,15 @@
        SELECT COUNT(0) FROM mt_confirm_log where USER_COUPON_ID = #{userCouponId} and status = 'A'
     </select>
 
+    <select id="getConfirmStatistics" resultType="com.fuint.repository.bean.CouponConfirmStatisticsBean">
+        SELECT
+            IFNULL(COUNT(DISTINCT t.USER_COUPON_ID), 0) AS confirmNum,
+            IFNULL(SUM(t.AMOUNT), 0) AS confirmAmount,
+            IFNULL(COUNT(*), 0) AS confirmCount
+        FROM mt_confirm_log t
+        WHERE t.COUPON_ID = #{couponId} AND t.STATUS = 'A'
+    </select>
+
     <select id="getConfirmLogCount" resultType="long">
         SELECT COUNT(0) FROM mt_confirm_log t
         WHERE t.CREATE_TIME &gt; #{beginTime} and t.CREATE_TIME &lt;= #{endTime} and t.status = 'A'

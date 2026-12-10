@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fuint.common.Constants;
 import com.fuint.common.dto.coupon.CouponDto;
+import com.fuint.common.dto.coupon.CouponStatisticsDto;
 import com.fuint.common.dto.coupon.ReqCouponDto;
 import com.fuint.common.dto.coupon.ReqSendLogDto;
 import com.fuint.common.dto.system.AccountInfo;
@@ -20,7 +21,9 @@ import com.fuint.framework.annoation.OperationServiceLog;
 import com.fuint.framework.exception.BusinessCheckException;
 import com.fuint.framework.pagination.PaginationResponse;
 import com.fuint.framework.web.ResponseObject;
+import com.fuint.repository.bean.CouponConfirmStatisticsBean;
 import com.fuint.repository.bean.CouponNumBean;
+import com.fuint.repository.bean.CouponReceiveStatisticsBean;
 import com.fuint.repository.mapper.*;
 import com.fuint.repository.model.*;
 import com.fuint.utils.StringUtil;
@@ -465,6 +468,68 @@ public class CouponServiceImpl extends ServiceImpl<MtCouponMapper, MtCoupon> imp
         userCouponService.removeUserCouponByCouponId(couponInfo.getId());
 
         mtCouponMapper.updateById(couponInfo);
+    }
+
+    /**
+     * 获取卡券统计数据
+     *
+     * @param couponId 卡券ID
+     * @return
+     */
+    @Override
+    public CouponStatisticsDto getCouponStatistics(Integer couponId) {
+        CouponStatisticsDto statistics = new CouponStatisticsDto();
+        statistics.setCouponId(couponId);
+        statistics.setTotalNum(0);
+        statistics.setReceiveNum(0L);
+        statistics.setReceiveUserNum(0L);
+        statistics.setReceiveAmount(BigDecimal.ZERO);
+        statistics.setConfirmNum(0L);
+        statistics.setConfirmAmount(BigDecimal.ZERO);
+        statistics.setConfirmCount(0L);
+        statistics.setUnConfirmAmount(BigDecimal.ZERO);
+        statistics.setUnConfirmCount(0L);
+
+        if (couponId == null) {
+            return statistics;
+        }
+
+        MtCoupon couponInfo = mtCouponMapper.selectById(couponId);
+        if (couponInfo == null) {
+            return statistics;
+        }
+        statistics.setType(couponInfo.getType());
+        statistics.setTotalNum(couponInfo.getTotal() == null ? 0 : couponInfo.getTotal());
+
+        // 领取统计（已过期、已使用的券也计入领取，排除待领取和已删除）
+        CouponReceiveStatisticsBean receiveStatistics = mtUserCouponMapper.getReceiveStatistics(couponId);
+        if (receiveStatistics != null) {
+            statistics.setReceiveNum(receiveStatistics.getReceiveNum() == null ? 0L : receiveStatistics.getReceiveNum());
+            statistics.setReceiveUserNum(receiveStatistics.getReceiveUserNum() == null ? 0L : receiveStatistics.getReceiveUserNum());
+            statistics.setReceiveAmount(receiveStatistics.getReceiveAmount() == null ? BigDecimal.ZERO : receiveStatistics.getReceiveAmount());
+        }
+
+        // 核销统计（仅统计正常核销的流水）
+        CouponConfirmStatisticsBean confirmStatistics = mtConfirmLogMapper.getConfirmStatistics(couponId);
+        if (confirmStatistics != null) {
+            statistics.setConfirmNum(confirmStatistics.getConfirmNum() == null ? 0L : confirmStatistics.getConfirmNum());
+            statistics.setConfirmAmount(confirmStatistics.getConfirmAmount() == null ? BigDecimal.ZERO : confirmStatistics.getConfirmAmount());
+            statistics.setConfirmCount(confirmStatistics.getConfirmCount() == null ? 0L : confirmStatistics.getConfirmCount());
+        }
+
+        // 未核销统计：计次卡统计剩余次数，储值卡统计剩余余额，优惠券统计未使用面额
+        if (CouponTypeEnum.TIMER.getKey().equals(couponInfo.getType())) {
+            Long unConfirmCount = mtUserCouponMapper.getTimerUnConfirmCount(couponId);
+            statistics.setUnConfirmCount(unConfirmCount == null ? 0L : unConfirmCount);
+        } else if (CouponTypeEnum.PRESTORE.getKey().equals(couponInfo.getType())) {
+            BigDecimal balance = (receiveStatistics == null) ? null : receiveStatistics.getUnConfirmBalance();
+            statistics.setUnConfirmAmount(balance == null ? BigDecimal.ZERO : balance);
+        } else {
+            BigDecimal amount = (receiveStatistics == null) ? null : receiveStatistics.getUnConfirmAmount();
+            statistics.setUnConfirmAmount(amount == null ? BigDecimal.ZERO : amount);
+        }
+
+        return statistics;
     }
 
     /**

@@ -1,6 +1,7 @@
 package com.fuint.common.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.fuint.common.dto.coupon.CouponStatisticsDto;
 import com.fuint.common.dto.coupon.ReqCouponDto;
 import com.fuint.common.dto.system.AccountInfo;
 import com.fuint.common.param.CouponListParam;
@@ -57,6 +58,14 @@ public interface CouponService extends IService<MtCoupon> {
      * @return
      */
     void deleteCoupon(Long id, AccountInfo accountInfo) throws BusinessCheckException;
+
+    /**
+     * 获取卡券统计数据
+     *
+     * @param couponId 卡券ID
+     * @return
+     */
+    CouponStatisticsDto getCouponStatistics(Integer couponId);
 
     /**
      * 获取卡券列表

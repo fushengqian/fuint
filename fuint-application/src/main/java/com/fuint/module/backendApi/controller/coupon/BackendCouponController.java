@@ -166,6 +166,17 @@ public class BackendCouponController extends BaseController {
     }
 
     /**
+     * 卡券统计数据
+     */
+    @Operation(summary="卡券统计数据")
+    @RequestMapping(value = "/statistics/{id}", method = RequestMethod.GET)
+    @CrossOrigin
+    @PreAuthorize("@pms.hasPermission('coupon:coupon:index')")
+    public ResponseObject statistics(@PathVariable("id") Integer id) {
+        return getSuccessResult(couponService.getCouponStatistics(id));
+    }
+
+    /**
      * 删除卡券
      */
     @Operation(summary="删除卡券")

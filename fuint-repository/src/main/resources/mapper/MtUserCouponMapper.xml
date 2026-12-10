@@ -9,6 +9,30 @@
         SELECT t.COUPON_ID,count(t.ID) as num FROM mt_user_coupon t WHERE t.COUPON_ID = #{couponId} GROUP BY t.COUPON_ID
     </select>
 
+    <select id="getReceiveStatistics" resultType="com.fuint.repository.bean.CouponReceiveStatisticsBean">
+        SELECT
+            IFNULL(COUNT(*), 0) AS receiveNum,
+            IFNULL(COUNT(DISTINCT t.USER_ID), 0) AS receiveUserNum,
+            IFNULL(SUM(t.AMOUNT), 0) AS receiveAmount,
+            IFNULL(SUM(CASE WHEN t.STATUS = 'A' THEN t.AMOUNT ELSE 0 END), 0) AS unConfirmAmount,
+            IFNULL(SUM(CASE WHEN t.STATUS = 'A' THEN t.BALANCE ELSE 0 END), 0) AS unConfirmBalance
+        FROM mt_user_coupon t
+        WHERE t.COUPON_ID = #{couponId} AND t.STATUS IN ('A', 'B', 'C')
+    </select>
+
+    <select id="getTimerUnConfirmCount" resultType="java.lang.Long">
+        SELECT IFNULL(SUM(CAST(c.OUT_RULE AS SIGNED) - IFNULL(cl.cnt, 0)), 0)
+        FROM mt_user_coupon uc
+        INNER JOIN mt_coupon c ON c.ID = uc.COUPON_ID
+        LEFT JOIN (
+            SELECT USER_COUPON_ID, COUNT(*) AS cnt
+            FROM mt_confirm_log
+            WHERE STATUS = 'A'
+            GROUP BY USER_COUPON_ID
+        ) cl ON cl.USER_COUPON_ID = uc.ID
+        WHERE uc.COUPON_ID = #{couponId} AND uc.STATUS = 'A'
+    </select>
+
     <select id="getUserCouponList" resultType="com.fuint.repository.model.MtUserCoupon">
         SELECT * FROM mt_user_coupon t WHERE t.USER_ID = #{userId} AND t.STATUS in
         <foreach collection="statusList" item="status" separator="," open="(" close=")">

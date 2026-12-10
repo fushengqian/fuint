@@ -74,6 +74,10 @@ public class BackendLotteryController extends BaseController {
         if (accountInfo == null) {
             return getFailureResult(1001, "请先登录");
         }
+        // 平台管理员（merchantId 为空或为0）无抽奖操作权限
+        if (accountInfo.getMerchantId() == null || accountInfo.getMerchantId() == 0) {
+            throw new BusinessCheckException("平台管理员无操作权限");
+        }
         activity.setMerchantId(accountInfo.getMerchantId());
         activity.setOperator(accountInfo.getAccountName());
         // 店铺账号由服务层强制为本店店铺级活动；商户账号可选商户级（多店铺参与）或店铺级（单店）
@@ -104,6 +108,10 @@ public class BackendLotteryController extends BaseController {
         if (accountInfo == null) {
             return getFailureResult(1001, "请先登录");
         }
+        // 平台管理员（merchantId 为空或为0）无抽奖操作权限
+        if (accountInfo.getMerchantId() == null || accountInfo.getMerchantId() == 0) {
+            throw new BusinessCheckException("平台管理员无操作权限");
+        }
         MtLotteryActivity activity = lotteryService.queryActivityById(id);
         if (!lotteryService.canViewActivity(activity, accountInfo.getStoreId())) {
             return getFailureResult(2001, "无权操作该活动");
@@ -124,6 +132,10 @@ public class BackendLotteryController extends BaseController {
         AccountInfo accountInfo = TokenUtil.getAccountInfo();
         if (accountInfo == null) {
             return getFailureResult(1001, "请先登录");
+        }
+        // 平台管理员（merchantId 为空或为0）无抽奖操作权限
+        if (accountInfo.getMerchantId() == null || accountInfo.getMerchantId() == 0) {
+            throw new BusinessCheckException("平台管理员无操作权限");
         }
         MtLotteryActivity activity = lotteryService.queryActivityById(id);
         if (!lotteryService.canViewActivity(activity, accountInfo.getStoreId())) {
@@ -158,6 +170,10 @@ public class BackendLotteryController extends BaseController {
         if (accountInfo == null) {
             return getFailureResult(1001, "请先登录");
         }
+        // 平台管理员（merchantId 为空或为0）无抽奖操作权限
+        if (accountInfo.getMerchantId() == null || accountInfo.getMerchantId() == 0) {
+            throw new BusinessCheckException("平台管理员无操作权限");
+        }
         MtLotteryActivity activity = lotteryService.queryActivityById(prize.getActivityId());
         if (activity != null && !lotteryService.canViewActivity(activity, accountInfo.getStoreId())) {
             return getFailureResult(2001, "无权维护该活动奖品");
@@ -173,6 +189,10 @@ public class BackendLotteryController extends BaseController {
         AccountInfo accountInfo = TokenUtil.getAccountInfo();
         if (accountInfo == null) {
             return getFailureResult(1001, "请先登录");
+        }
+        // 平台管理员（merchantId 为空或为0）无抽奖操作权限
+        if (accountInfo.getMerchantId() == null || accountInfo.getMerchantId() == 0) {
+            throw new BusinessCheckException("平台管理员无操作权限");
         }
         lotteryService.updatePrizeStatus(id, status);
         return getSuccessResult(true);
@@ -203,6 +223,10 @@ public class BackendLotteryController extends BaseController {
         AccountInfo accountInfo = TokenUtil.getAccountInfo();
         if (accountInfo == null) {
             return getFailureResult(1001, "请先登录");
+        }
+        // 平台管理员（merchantId 为空或为0）无抽奖操作权限
+        if (accountInfo.getMerchantId() == null || accountInfo.getMerchantId() == 0) {
+            throw new BusinessCheckException("平台管理员无操作权限");
         }
         lotteryService.resendPrize(id);
         return getSuccessResult(true);

@@ -1,6 +1,7 @@
 package com.fuint.repository.mapper;
 
 import com.fuint.repository.bean.CouponNumBean;
+import com.fuint.repository.bean.CouponReceiveStatisticsBean;
 import com.fuint.repository.model.MtUserCoupon;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Param;
@@ -20,6 +21,10 @@ public interface MtUserCouponMapper extends BaseMapper<MtUserCoupon> {
     Long getSendNum(@Param("couponId") Integer couponId);
 
     CouponNumBean getPeopleNumByCouponId(@Param("couponId") Integer couponId);
+
+    CouponReceiveStatisticsBean getReceiveStatistics(@Param("couponId") Integer couponId);
+
+    Long getTimerUnConfirmCount(@Param("couponId") Integer couponId);
 
     List<MtUserCoupon> getUserCouponList(@Param("userId") Integer userId, @Param("statusList") List<String> statusList);
 
