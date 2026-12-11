@@ -18,4 +18,6 @@ public interface MtUserActionMapper extends BaseMapper<MtUserAction> {
 
     Long getStoreActiveUserCount(@Param("storeId") Integer storeId, @Param("beginTime") Date beginTime, @Param("endTime") Date endTime);
 
+    Long getLoginCount(@Param("userId") Integer userId);
+
 }

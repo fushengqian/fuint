@@ -11,4 +11,8 @@
     <select id="getStoreActiveUserCount" resultType="java.lang.Long">
         SELECT count(DISTINCT t.USER_ID) as num FROM mt_user_action t where t.STORE_ID = #{storeId} and t.STATUS='A' and t.UPDATE_TIME &lt;= #{endTime} and t.UPDATE_TIME &gt;= #{beginTime}
     </select>
+
+    <select id="getLoginCount" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM mt_user_action WHERE USER_ID = #{userId} AND ACTION = 'login' AND STATUS = 'A'
+    </select>
 </mapper>

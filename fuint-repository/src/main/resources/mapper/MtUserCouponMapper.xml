@@ -33,6 +33,15 @@
         WHERE uc.COUPON_ID = #{couponId} AND uc.STATUS = 'A'
     </select>
 
+    <select id="getMemberCouponStatistics" resultType="com.fuint.repository.bean.MemberCouponStatisticsBean">
+        SELECT
+            IFNULL(SUM(CASE WHEN TYPE = 'C' AND STATUS IN ('A', 'B') THEN 1 ELSE 0 END), 0) AS couponCount,
+            IFNULL(SUM(CASE WHEN TYPE = 'P' AND STATUS IN ('A', 'B') THEN BALANCE ELSE 0 END), 0) AS prestoreAmount,
+            IFNULL(SUM(CASE WHEN TYPE = 'T' AND STATUS IN ('A', 'B') THEN 1 ELSE 0 END), 0) AS timerCount
+        FROM mt_user_coupon
+        WHERE USER_ID = #{userId}
+    </select>
+
     <select id="getUserCouponList" resultType="com.fuint.repository.model.MtUserCoupon">
         SELECT * FROM mt_user_coupon t WHERE t.USER_ID = #{userId} AND t.STATUS in
         <foreach collection="statusList" item="status" separator="," open="(" close=")">

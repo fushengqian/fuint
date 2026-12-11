@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.fuint.common.dto.member.GroupMemberDto;
+import com.fuint.common.dto.member.MemberStatisticsDto;
 import com.fuint.common.dto.member.MemberTopDto;
 import com.fuint.common.dto.member.UserDto;
 import com.fuint.common.dto.system.AccountInfo;
@@ -15,8 +16,10 @@ import com.fuint.common.util.*;
 import com.fuint.framework.annoation.OperationServiceLog;
 import com.fuint.framework.exception.BusinessCheckException;
 import com.fuint.framework.pagination.PaginationResponse;
+import com.fuint.repository.bean.MemberCouponStatisticsBean;
 import com.fuint.repository.bean.MemberTopBean;
 import com.fuint.repository.mapper.MtUserActionMapper;
+import com.fuint.repository.mapper.MtUserCouponMapper;
 import com.fuint.repository.mapper.MtUserGradeMapper;
 import com.fuint.repository.mapper.MtUserMapper;
 import com.fuint.repository.model.*;
@@ -58,6 +61,13 @@ public class MemberServiceImpl extends ServiceImpl<MtUserMapper, MtUser> impleme
     private MtUserGradeMapper mtUserGradeMapper;
 
     private MtUserActionMapper mtUserActionMapper;
+
+    private MtUserCouponMapper mtUserCouponMapper;
+
+    /**
+     * 订单服务接口
+     */
+    private OrderService orderService;
 
     /**
      * 短信发送接口
@@ -707,6 +717,55 @@ public class MemberServiceImpl extends ServiceImpl<MtUserMapper, MtUser> impleme
             }
         }
         return mtUser;
+    }
+
+    /**
+     * 获取会员统计数据
+     *
+     * @param userId 会员ID
+     * @return
+     */
+    @Override
+    public MemberStatisticsDto getMemberStatistics(Integer userId) {
+        MemberStatisticsDto statistics = new MemberStatisticsDto();
+        statistics.setBalance(BigDecimal.ZERO);
+        statistics.setPoint(0);
+        statistics.setOrderCount(0);
+        statistics.setConsumeAmount(BigDecimal.ZERO);
+        statistics.setLoginCount(0L);
+        statistics.setCouponCount(0L);
+        statistics.setPrestoreAmount(BigDecimal.ZERO);
+        statistics.setTimerCount(0L);
+
+        if (userId == null) {
+            return statistics;
+        }
+
+        MtUser mtUser = mtUserMapper.selectById(userId);
+        if (mtUser != null) {
+            statistics.setBalance(mtUser.getBalance() == null ? BigDecimal.ZERO : mtUser.getBalance());
+            statistics.setPoint(mtUser.getPoint() == null ? 0 : mtUser.getPoint());
+        }
+
+        // 订单笔数、累计消费金额（已支付且未取消/删除/退款）
+        Integer orderCount = orderService.getUserPayOrderCount(userId);
+        statistics.setOrderCount(orderCount == null ? 0 : orderCount);
+        BigDecimal consumeAmount = orderService.getUserPayMoney(userId);
+        statistics.setConsumeAmount(consumeAmount == null ? BigDecimal.ZERO : consumeAmount);
+
+        // 登录次数（按行为记录统计）
+        Long loginCount = mtUserActionMapper.getLoginCount(userId);
+        statistics.setLoginCount(loginCount == null ? 0L : loginCount);
+
+        // 优惠券数量、储值卡金额、次卡数量
+        MemberCouponStatisticsBean couponStatistics = mtUserCouponMapper.getMemberCouponStatistics(userId);
+        if (couponStatistics != null) {
+            statistics.setCouponCount(couponStatistics.getCouponCount() == null ? 0L : couponStatistics.getCouponCount());
+            statistics.setPrestoreAmount(couponStatistics.getPrestoreAmount() == null ? BigDecimal.ZERO : couponStatistics.getPrestoreAmount());
+            statistics.setTimerCount(couponStatistics.getTimerCount() == null ? 0L : couponStatistics.getTimerCount());
+        }
+
+        return statistics;
     }
 
     /**
