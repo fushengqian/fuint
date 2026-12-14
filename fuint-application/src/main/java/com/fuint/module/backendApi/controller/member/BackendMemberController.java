@@ -555,7 +555,7 @@ public class BackendMemberController extends BaseController {
         MultipartHttpServletRequest multipartRequest = (MultipartHttpServletRequest) request;
         MultipartFile file = multipartRequest.getFile("file");
         String filePath = uploadService.saveUploadFile(request, file);
-        Boolean result = memberService.importMember(file, accountInfo, filePath);
+        MemberImportResultDto result = memberService.importMember(file, accountInfo, filePath);
 
         return getSuccessResult(result);
     }

@@ -155,7 +155,7 @@ public class ClientGoodsController extends BaseController {
     @RequestMapping(value = "/pointList", method = RequestMethod.POST)
     @CrossOrigin
     public ResponseObject pointList(HttpServletRequest request, @RequestBody GoodsListParam params) {
-        Integer storeId = StringUtil.isEmpty(request.getHeader("storeId")) ? 0 : Integer.parseInt(request.getHeader("storeId"));
+        Integer storeId = request.getHeader("storeId") == null ? 0 : Integer.parseInt(request.getHeader("storeId"));
         String merchantNo = request.getHeader("merchantNo") == null ? "" : request.getHeader("merchantNo");
         String platform = request.getHeader("platform") == null ? "" : request.getHeader("platform");
         Integer merchantId = merchantService.getMerchantId(merchantNo);
