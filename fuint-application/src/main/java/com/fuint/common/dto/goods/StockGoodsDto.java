@@ -43,4 +43,7 @@ public class StockGoodsDto implements Serializable {
     @Schema(description="状态，A：正常；D：删除")
     private String status;
 
+    @Schema(description="扫码条码/说明")
+    private String description;
+
 }

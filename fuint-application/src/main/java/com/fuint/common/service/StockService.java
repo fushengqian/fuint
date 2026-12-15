@@ -77,4 +77,42 @@ public interface StockService extends IService<MtStock> {
      * @return
      * */
     Boolean addStockRecord(Integer merchantId, Integer storeId, Integer goodsId, Integer skuId, String type, Double num, String description);
+
+    /**
+     * 提交扫码入库申请（只生成单据，不调整库存）
+     *
+     * @param stock 入库单主信息
+     * @param goodsList 入库商品列表
+     * @param accountInfo 操作人信息
+     * @return
+     */
+    MtStock submitStockIn(MtStock stock, List<StockGoodsDto> goodsList, AccountInfo accountInfo) throws BusinessCheckException;
+
+    /**
+     * 审核入库单（通过时调整库存）
+     *
+     * @param id 入库单ID
+     * @param status 审核结果，A通过/N拒绝
+     * @param remark 审核备注
+     * @param auditor 审核人
+     * @return
+     */
+    Boolean auditStockIn(Integer id, String status, String remark, String auditor) throws BusinessCheckException;
+
+    /**
+     * 分页查询扫码入库单列表
+     *
+     * @param stockPage 查询参数
+     * @return
+     */
+    PaginationResponse<MtStock> queryStockInList(StockPage stockPage);
+
+    /**
+     * 根据条码查询商品（精确匹配商品编码或SKU编码）
+     *
+     * @param merchantId 商户ID
+     * @param code 条码
+     * @return
+     */
+    Map<String, Object> findGoodsByCode(Integer merchantId, String code) throws BusinessCheckException;
 }

@@ -46,7 +46,22 @@ public class MtStock implements Serializable {
     @Schema(description="最后操作人")
     private String operator;
 
-    @Schema(description="状态，A正常；C取消")
+    @Schema(description="状态，A正常；U待审核；N已拒绝；D删除")
     private String status;
+
+    @Schema(description="入库单号")
+    private String inNo;
+
+    @Schema(description="来源，manual手工；scan扫码")
+    private String source;
+
+    @Schema(description="审核人")
+    private String auditor;
+
+    @Schema(description="审核备注")
+    private String auditRemark;
+
+    @Schema(description="审核时间")
+    private Date auditTime;
 
 }

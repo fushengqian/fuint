@@ -49,4 +49,7 @@ public class MtStockItem implements Serializable {
     @Schema(description="状态，A正常；D删除")
     private String status;
 
+    @Schema(description="最后操作人")
+    private String operator;
+
 }
