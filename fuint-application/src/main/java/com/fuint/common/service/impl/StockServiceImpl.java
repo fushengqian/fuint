@@ -16,10 +16,12 @@ import com.fuint.framework.pagination.PaginationResponse;
 import com.fuint.framework.web.ResponseObject;
 import com.fuint.repository.mapper.MtGoodsMapper;
 import com.fuint.repository.mapper.MtGoodsSkuMapper;
+import com.fuint.repository.mapper.MtGoodsSpecMapper;
 import com.fuint.repository.mapper.MtStockItemMapper;
 import com.fuint.repository.mapper.MtStockMapper;
 import com.fuint.repository.model.MtGoods;
 import com.fuint.repository.model.MtGoodsSku;
+import com.fuint.repository.model.MtGoodsSpec;
 import com.fuint.repository.model.MtStock;
 import com.fuint.repository.model.MtStockItem;
 import com.github.pagehelper.Page;
@@ -57,6 +59,8 @@ public class StockServiceImpl extends ServiceImpl<MtStockMapper, MtStock> implem
     private MtGoodsMapper mtGoodsMapper;
 
     private MtGoodsSkuMapper mtGoodsSkuMapper;
+
+    private MtGoodsSpecMapper mtGoodsSpecMapper;
 
     /**
      * 分页查询库存管理记录列表
@@ -475,6 +479,17 @@ public class StockServiceImpl extends ServiceImpl<MtStockMapper, MtStock> implem
         // 多规格商品返回全部规格供选择
         List<Map<String, Object>> skuList = new ArrayList<>();
         if (!YesOrNoEnum.YES.getKey().equals(goodsInfo.getIsSingleSpec())) {
+            // 规格ID -> 名称（如 107 -> 尺码39）
+            Map<Integer, String> specNameMap = new HashMap<>();
+            LambdaQueryWrapper<MtGoodsSpec> specWrapper = Wrappers.lambdaQuery();
+            specWrapper.eq(MtGoodsSpec::getGoodsId, goodsInfo.getId());
+            List<MtGoodsSpec> specs = mtGoodsSpecMapper.selectList(specWrapper);
+            if (specs != null) {
+                for (MtGoodsSpec spec : specs) {
+                    specNameMap.put(spec.getId(), spec.getName() + spec.getValue());
+                }
+            }
+
             LambdaQueryWrapper<MtGoodsSku> allSkuWrapper = Wrappers.lambdaQuery();
             allSkuWrapper.eq(MtGoodsSku::getGoodsId, goodsInfo.getId());
             List<MtGoodsSku> allSkus = mtGoodsSkuMapper.selectList(allSkuWrapper);
@@ -485,6 +500,21 @@ public class StockServiceImpl extends ServiceImpl<MtStockMapper, MtStock> implem
                     skuMap.put("skuNo", sku.getSkuNo());
                     skuMap.put("specIds", sku.getSpecIds());
                     skuMap.put("stock", sku.getStock());
+                    // 组合规格名，如“尺码39 / 颜色黑色”
+                    StringBuilder specText = new StringBuilder();
+                    if (StringUtils.isNotBlank(sku.getSpecIds())) {
+                        String[] ids = sku.getSpecIds().split("-");
+                        for (String id : ids) {
+                            String name = specNameMap.get(Integer.parseInt(id));
+                            if (StringUtils.isNotBlank(name)) {
+                                if (specText.length() > 0) {
+                                    specText.append(" / ");
+                                }
+                                specText.append(name);
+                            }
+                        }
+                    }
+                    skuMap.put("specText", specText.length() > 0 ? specText.toString() : sku.getSkuNo());
                     skuList.add(skuMap);
                 }
             }
