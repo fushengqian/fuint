@@ -1,5 +1,6 @@
 package com.fuint.common.service.impl;
 
+import java.math.BigDecimal;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -232,7 +233,7 @@ public class PrinterServiceImpl extends ServiceImpl<MtPrinterMapper, MtPrinter> 
                              name = name + "(" + String.join(",", specValue) + ")";
                          }
                      }
-                     printContent.append(NoteFormatter.formatPrintOrderItem(name, goodsDto.getNum(), Double.parseDouble(goodsDto.getPrice()), PRINT_PAPER_WIDTH));
+                     printContent.append(NoteFormatter.formatPrintOrderItem(name, goodsDto.getNum(), new BigDecimal(goodsDto.getPrice()), PRINT_PAPER_WIDTH));
                 }
             }
 

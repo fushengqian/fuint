@@ -1,5 +1,7 @@
 package com.fuint.common.vo.printer;
 
+import java.math.BigDecimal;
+
 /**
  * 云喇叭播放语音请求参数
  *
@@ -24,7 +26,7 @@ public class VoiceRequest extends RestRequest {
     /**
      * 支付金额
      */
-    private Double money;
+    private BigDecimal money;
 
     public String getSn() {
         return sn;
@@ -50,11 +52,11 @@ public class VoiceRequest extends RestRequest {
         this.payMode = payMode;
     }
 
-    public Double getMoney() {
+    public BigDecimal getMoney() {
         return money;
     }
 
-    public void setMoney(Double money) {
+    public void setMoney(BigDecimal money) {
         this.money = money;
     }
 }

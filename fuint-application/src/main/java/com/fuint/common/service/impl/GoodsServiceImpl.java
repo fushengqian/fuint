@@ -122,7 +122,7 @@ public class GoodsServiceImpl extends ServiceImpl<MtGoodsMapper, MtGoods> implem
         if (storeId != null && storeId > 0 ) {
             lambdaQueryWrapper.and(qw -> qw.eq(MtGoods::getStoreId, storeId)
                                         .or(qw2 -> qw2.eq(MtGoods::getStoreId, 0)
-                                        .inSql(MtGoods::getId, "SELECT s.GOODS_ID FROM mt_store_goods s WHERE s.STORE_ID = "+storeId+" AND s.status = 'A'")));
+                                        .apply("id IN (SELECT s.GOODS_ID FROM mt_store_goods s WHERE s.STORE_ID = {0} AND s.status = 'A')", storeId)));
         }
         String type = param.getType();
         if (StringUtils.isNotBlank(type)) {

@@ -10,6 +10,7 @@ import com.fuint.common.param.LotteryPage;
 import com.fuint.common.param.LotteryPrizePage;
 import com.fuint.common.param.LotteryRecordPage;
 import com.fuint.common.service.LotteryService;
+import com.fuint.common.util.CommonUtil;
 import com.fuint.common.util.TokenUtil;
 import com.fuint.framework.exception.BusinessCheckException;
 import com.fuint.framework.pagination.PaginationResponse;
@@ -213,6 +214,12 @@ public class BackendLotteryController extends BaseController {
         // 后台查询隐藏待发放奖品的领奖凭证号，防止管理员冒领
         recordPage.setHideAwardSn(true);
         PaginationResponse<LotteryRecordDto> paginationResponse = lotteryService.queryRecordListByPagination(recordPage);
+        // 中奖名单手机号脱敏（保留前3后4）
+        if (paginationResponse != null && paginationResponse.getContent() != null) {
+            for (LotteryRecordDto record : paginationResponse.getContent()) {
+                record.setMobile(CommonUtil.hidePhone(record.getMobile()));
+            }
+        }
         return getSuccessResult(paginationResponse);
         }
 
@@ -260,7 +267,7 @@ public class BackendLotteryController extends BaseController {
                 lines.add(String.join(",",
                         time,
                         nullSafe(record.getUserName()),
-                        nullSafe(record.getMobile()),
+                        nullSafe(CommonUtil.hidePhone(record.getMobile())),
                         nullSafe(record.getPrizeName()),
                         nullSafe(LotteryPrizeTypeEnum.getValue(record.getPrizeType())),
                         "Y".equals(record.getIsWin()) ? "中奖" : "谢谢参与",

@@ -11,7 +11,22 @@ import java.util.ResourceBundle;
  */
 public class PropertiesUtil {
 
-    public static final ResourceBundle messageResource = ResourceBundle.getBundle("international.message", Locale.getDefault());
+    public static final ResourceBundle messageResource;
+
+    static {
+        ResourceBundle bundle = null;
+        // 显式指定 locale 命中现有的 message_en_US.properties / message_zh_CN.properties，
+        // 不依赖系统默认 locale（默认 locale 为 en 时找不到 message.properties 会抛 MissingResourceException）
+        try {
+            bundle = ResourceBundle.getBundle("international.message", Locale.US);
+        } catch (Exception e) {
+            try {
+                bundle = ResourceBundle.getBundle("international.message", Locale.SIMPLIFIED_CHINESE);
+            } catch (Exception ignore) {
+            }
+        }
+        messageResource = bundle;
+    }
 
     /**
      * 获取请求返回Code对应的Message
@@ -41,8 +56,13 @@ public class PropertiesUtil {
      * @return
      */
     public static String getValueByKey(String key, String...params) {
-        String pStr = messageResource.getString(key);
         if (messageResource == null) {
+            return "";
+        }
+        String pStr;
+        try {
+            pStr = messageResource.getString(key);
+        } catch (Exception e) {
             return "";
         }
         if (StringUtils.isEmpty(pStr)) {

@@ -3,6 +3,8 @@ package com.fuint.common.util;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.UnsupportedEncodingException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.List;
@@ -50,7 +52,7 @@ public class NoteFormatter {
      * @return
      * @throws Exception
      */
-    public static String formatPrintOrderItemBy4Column(String foodName, Integer quantity, Double singlePrice, Double price) throws Exception {
+    public static String formatPrintOrderItemBy4Column(String foodName, Integer quantity, BigDecimal singlePrice, BigDecimal price) throws Exception {
         StringBuilder builder = new StringBuilder();
         byte[] itemNames = foodName.getBytes("GBK");
         Integer mod = itemNames.length % ROW_MAX_CHAR_LEN;
@@ -89,7 +91,7 @@ public class NoteFormatter {
      * @return
      * @throws Exception
      */
-    public static String formatPrintOrderItemByFull(String foodName, Integer quantity, Double price) throws Exception {
+    public static String formatPrintOrderItemByFull(String foodName, Integer quantity, BigDecimal price) throws Exception {
         StringBuilder builder = new StringBuilder();
         byte[] itemNames = foodName.getBytes("GBK");
         Integer mod = itemNames.length % ROW_MAX_CHAR_LEN;
@@ -135,7 +137,7 @@ public class NoteFormatter {
      * @param price    价格
      * @throws Exception
      */
-    public static String formatPrintOrderItemForNewLine58(String foodName, Integer quantity, Double price) throws Exception {
+    public static String formatPrintOrderItemForNewLine58(String foodName, Integer quantity, BigDecimal price) throws Exception {
         StringBuilder builder = new StringBuilder();
         byte[] itemNames = StringUtils.isNotBlank(foodName) ? foodName.getBytes("GBK") : new byte[0];
 
@@ -168,7 +170,7 @@ public class NoteFormatter {
      * @param price    价格
      * @throws Exception
      */
-    public static String formatPrintOrderItemForNewLine80(String foodName, Double quantity, Double price) throws Exception {
+    public static String formatPrintOrderItemForNewLine80(String foodName, Double quantity, BigDecimal price) throws Exception {
         StringBuilder builder = new StringBuilder();
         byte[] itemNames = StringUtils.isNotBlank(foodName) ? foodName.getBytes("GBK") : new byte[0];
 
@@ -238,12 +240,26 @@ public class NoteFormatter {
      * @param paperWidth 纸张宽度 PAPER_WIDTH_58 / PAPER_WIDTH_80
      * @throws Exception
      */
-    public static String formatPrintOrderItem(String foodName, Double quantity, Double price, Integer paperWidth) throws Exception {
+    public static String formatPrintOrderItem(String foodName, Double quantity, BigDecimal price, Integer paperWidth) throws Exception {
+        Integer num = quantity == null ? Integer.valueOf(0) : Integer.valueOf(quantity.intValue());
+        return formatPrintOrderItem(foodName, num, price, paperWidth);
+    }
+
+    /**
+     * 格式化商品行：按纸张宽度选择列宽（数量为Integer时走该重载）
+     * Format an order item row, the column width follows the paper width
+     *
+     * @param foodName   商品名称
+     * @param quantity   数量
+     * @param price      单价
+     * @param paperWidth 纸张宽度 PAPER_WIDTH_58 / PAPER_WIDTH_80
+     * @throws Exception
+     */
+    public static String formatPrintOrderItem(String foodName, Integer quantity, BigDecimal price, Integer paperWidth) throws Exception {
         if (PAPER_WIDTH_80.equals(paperWidth)) {
-            return formatPrintOrderItemForNewLine80(foodName, quantity, price);
+            return formatPrintOrderItemForNewLine80(foodName, quantity == null ? Double.valueOf(0) : Double.valueOf(quantity.doubleValue()), price);
         }
-        int num = quantity == null ? 0 : quantity.intValue();
-        return formatPrintOrderItemForNewLine58(foodName, num, price);
+        return formatPrintOrderItemForNewLine58(foodName, quantity == null ? Integer.valueOf(0) : quantity, price);
     }
 
     /**
@@ -256,7 +272,7 @@ public class NoteFormatter {
         return PAPER_WIDTH_80.equals(paperWidth) ? ROW_MAX_CHAR_LEN80 : ROW_MAX_CHAR_LEN;
     }
 
-    private static void getFoodNameSplit58(String foodName, StringBuilder builder, Integer quantity, Double price) throws UnsupportedEncodingException {
+    private static void getFoodNameSplit58(String foodName, StringBuilder builder, Integer quantity, BigDecimal price) throws UnsupportedEncodingException {
         // 按GBK字节切分，每行名称不超过名称列宽度（20字节）
         List<String> foodNames = splitByGbkBytes(foodName, MAX_NAME_CHAR_LEN);
         for (int i = 0; i < foodNames.size(); i++) {
@@ -273,7 +289,7 @@ public class NoteFormatter {
         }
     }
 
-    private static void getFoodNameSplit80(String foodName, StringBuilder builder, Double quantity, Double price) throws UnsupportedEncodingException {
+    private static void getFoodNameSplit80(String foodName, StringBuilder builder, Double quantity, BigDecimal price) throws UnsupportedEncodingException {
         // 按GBK字节切分，每行名称不超过名称列宽度（36字节）
         List<String> foodNames = splitByGbkBytes(foodName, MAX_NAME_CHAR_LEN80);
         for (int i = 0; i < foodNames.size(); i++) {
@@ -357,6 +373,13 @@ public class NoteFormatter {
      * @param v - 需要格式化的数字  Number to be formatted
      * @return 返回指定位数的字符串 Returns a string with a specified number of digits
      */
+    public static String roundByTwo(BigDecimal v) {
+        if (v == null) {
+            return "0.00";
+        }
+        return v.setScale(2, RoundingMode.HALF_UP).toPlainString();
+    }
+
     public static String roundByTwo(double v) {
         return roundByScale(v, 2);
     }

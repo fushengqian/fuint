@@ -1,5 +1,7 @@
 package com.fuint.common.vo.printer;
 
+import java.math.BigDecimal;
+
 /**
  * 打印机打印请求参数
  *
@@ -39,7 +41,7 @@ public class PrintRequest extends RestRequest {
     /**
      * 支付金额
      */
-    private Double money;
+    private BigDecimal money;
     /**
      * 声音播放模式，0 为取消订单模式，1 为静音模式，2 为来单播放模式，默认为 2 来单播放模式
      */
@@ -98,11 +100,11 @@ public class PrintRequest extends RestRequest {
         this.payMode = payMode;
     }
 
-    public Double getMoney() {
+    public BigDecimal getMoney() {
         return money;
     }
 
-    public void setMoney(Double money) {
+    public void setMoney(BigDecimal money) {
         this.money = money;
     }
 
