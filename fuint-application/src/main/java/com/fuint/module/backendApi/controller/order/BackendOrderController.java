@@ -281,6 +281,7 @@ public class BackendOrderController extends BaseController {
         Integer orderId = param.get("orderId") == null ? 0 : Integer.parseInt(param.get("orderId").toString());
         String remark = param.get("remark") == null ? "" : param.get("remark").toString();
         String verifyCode = param.get("verifyCode") == null ? "" : param.get("verifyCode").toString();
+        String verifyImage = param.get("verifyImage") == null ? "" : param.get("verifyImage").toString();
 
         AccountInfo accountInfo = TokenUtil.getAccountInfo();
         if (orderId < 0) {
@@ -300,6 +301,9 @@ public class BackendOrderController extends BaseController {
         }
         if (StringUtil.isNotEmpty(verifyCode)) {
             orderDto.setVerifyCode(verifyCode);
+        }
+        if (StringUtil.isNotEmpty(verifyImage)) {
+            orderDto.setVerifyImage(verifyImage);
         }
 
         orderService.updateOrder(orderDto);

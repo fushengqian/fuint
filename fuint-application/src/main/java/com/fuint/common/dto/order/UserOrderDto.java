@@ -152,5 +152,8 @@ public class UserOrderDto implements Serializable {
     @Schema(description="核销备注")
     private String confirmRemark;
 
+    @Schema(description="核销照片")
+    private String verifyImage;
+
 }
 

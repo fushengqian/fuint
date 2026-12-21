@@ -123,6 +123,9 @@ public class OrderDto implements Serializable {
     @Schema(description="核销备注")
     private String confirmRemark;
 
+    @Schema(description="核销照片")
+    private String verifyImage;
+
     @Schema(description="最后操作人")
     private String operator;
 

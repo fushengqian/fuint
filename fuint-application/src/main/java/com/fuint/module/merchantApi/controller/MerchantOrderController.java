@@ -169,6 +169,7 @@ public class MerchantOrderController extends BaseController {
         orderDto.setId(orderInfo.getId());
         orderDto.setConfirmRemark(param.getRemark());
         orderDto.setVerifyCode(param.getCode());
+        orderDto.setVerifyImage(param.getVerifyImage());
         orderDto.setOperator(staffInfo.getRealName());
 
         orderService.updateOrder(orderDto);

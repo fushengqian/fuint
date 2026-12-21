@@ -22,4 +22,7 @@ public class OrderConfirmParam implements Serializable {
     @Schema(description="核销备注", name="remark")
     private String remark;
 
+    @Schema(description="核销照片", name="verifyImage")
+    private String verifyImage;
+
 }

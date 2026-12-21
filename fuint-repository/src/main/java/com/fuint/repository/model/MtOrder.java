@@ -119,6 +119,9 @@ public class MtOrder implements Serializable {
     @Schema(description="核销备注")
     private String confirmRemark;
 
+    @Schema(description="核销照片")
+    private String verifyImage;
+
     @Schema(description="分佣提成用户ID")
     private Integer commissionUserId;
 

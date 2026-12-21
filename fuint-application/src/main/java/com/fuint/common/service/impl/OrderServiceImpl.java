@@ -1680,6 +1680,9 @@ public class OrderServiceImpl extends ServiceImpl<MtOrderMapper, MtOrder> implem
                 mtOrder.setConfirmStatus(YesOrNoEnum.YES.getKey());
                 mtOrder.setConfirmTime(new Date());
                 mtOrder.setConfirmRemark(orderDto.getConfirmRemark());
+                if (StringUtil.isNotBlank(orderDto.getVerifyImage())) {
+                    mtOrder.setVerifyImage(orderDto.getVerifyImage());
+                }
                 mtOrder.setStatus(OrderStatusEnum.COMPLETE.getKey());
             } else {
                 throw new BusinessCheckException("核销码错误，请确认！");
@@ -2044,6 +2047,7 @@ public class OrderServiceImpl extends ServiceImpl<MtOrderMapper, MtOrder> implem
         userOrderDto.setDeliveryFee(orderInfo.getDeliveryFee());
         userOrderDto.setPlatform(orderInfo.getPlatform());
         userOrderDto.setConfirmRemark(orderInfo.getConfirmRemark());
+        userOrderDto.setVerifyImage(orderInfo.getVerifyImage());
         userOrderDto.setConfirmStatus(orderInfo.getConfirmStatus());
         if (orderInfo.getConfirmTime() != null) {
             userOrderDto.setConfirmTime(DateUtil.formatDate(orderInfo.getConfirmTime(), "yyyy.MM.dd HH:mm"));
