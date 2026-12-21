@@ -256,6 +256,7 @@ public interface OrderService extends IService<MtOrder> {
      * 提交充值订单
      *
      * @param rechargeParam 充值参数
+     * @throws BusinessCheckException
      * @return
      * */
     MtOrder doRecharge(HttpServletRequest request, RechargeParam rechargeParam) throws BusinessCheckException;
