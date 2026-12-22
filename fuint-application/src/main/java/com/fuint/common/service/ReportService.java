@@ -3,6 +3,7 @@ package com.fuint.common.service;
 import com.fuint.common.dto.report.DailyCashierReportDto;
 import com.fuint.common.dto.report.DailyCateReportDto;
 import com.fuint.common.dto.report.DailySalesReportDto;
+import com.fuint.common.dto.report.GoodsSalesReportDto;
 
 import java.text.ParseException;
 import java.util.List;
@@ -79,5 +80,19 @@ public interface ReportService {
      * @return
      */
     DailyCateReportDto getDailyCateReport(Integer merchantId, List<Integer> storeIds, String startTime, String endTime, Integer page, Integer pageSize) throws ParseException;
+
+    /**
+     * 获取商品单品销量报表（按商品聚合，仅统计有销量商品，按销量倒序）
+     *
+     * @param merchantId 商户ID
+     * @param storeIds 店铺ID
+     * @param startTime 开始时间（日期时间）
+     * @param endTime 结束时间（日期时间）
+     * @param page 当前页数
+     * @param pageSize 每页数量
+     * @throws ParseException
+     * @return
+     */
+    GoodsSalesReportDto getGoodsSalesReport(Integer merchantId, List<Integer> storeIds, String startTime, String endTime, Integer page, Integer pageSize) throws ParseException;
 
 }

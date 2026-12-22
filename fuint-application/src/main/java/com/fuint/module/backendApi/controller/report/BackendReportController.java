@@ -89,6 +89,19 @@ public class BackendReportController extends BaseController {
         return getSuccessResult(reportDto);
     }
 
+    @Operation(summary="获取商品单品销量报表")
+    @RequestMapping(value = "/getGoodsSalesReport", method = RequestMethod.GET)
+    @CrossOrigin
+    public ResponseObject getGoodsSalesReport(@ModelAttribute StatisticParam param) throws ParseException {
+        AccountInfo accountInfo = TokenUtil.getAccountInfo();
+        List<Integer> storeIds = param.getStoreIds();
+        if (accountInfo.getStoreId() != null && accountInfo.getStoreId() > 0) {
+            storeIds = Arrays.asList(accountInfo.getStoreId());
+        }
+        GoodsSalesReportDto reportDto = reportService.getGoodsSalesReport(accountInfo.getMerchantId(), storeIds, param.getStartTime(), param.getEndTime(), param.getPage(), param.getPageSize());
+        return getSuccessResult(reportDto);
+    }
+
     @Operation(summary="导出日销售统计报表")
     @RequestMapping(value = "/exportDailySales", method = RequestMethod.GET)
     @CrossOrigin
@@ -223,5 +236,39 @@ public class BackendReportController extends BaseController {
 
         ExcelUtil.exportXlsxWithHead(response, "分类统计报表_" + DateUtil.formatDate(new Date(), "yyyy.MM.dd_HHmm"), "分类统计", head, rows);
         logger.info("导出分类统计报表成功...");
+    }
+
+    @Operation(summary="导出商品单品销量报表")
+    @RequestMapping(value = "/exportGoodsSales", method = RequestMethod.GET)
+    @CrossOrigin
+    public void exportGoodsSales(HttpServletResponse response, @ModelAttribute StatisticParam param) throws ParseException, IOException {
+        AccountInfo accountInfo = TokenUtil.getAccountInfo();
+        List<Integer> storeIds = param.getStoreIds();
+        if (accountInfo.getStoreId() != null && accountInfo.getStoreId() > 0) {
+            storeIds = Arrays.asList(accountInfo.getStoreId());
+        }
+        GoodsSalesReportDto reportDto = reportService.getGoodsSalesReport(accountInfo.getMerchantId(), storeIds, param.getStartTime(), param.getEndTime(), Constants.PAGE_NUMBER, Constants.MAX_ROWS);
+
+        String[] summaryTitle = { "总销售量", "总销售金额" };
+        String[] summaryValue = {
+                objectConvertToString(reportDto.getTotalSalesCount()),
+                objectConvertToString(reportDto.getTotalSalesAmount())
+        };
+        List<List<String>> head = new ArrayList<>();
+        head.add(Arrays.asList(summaryTitle));
+        head.add(Arrays.asList(summaryValue));
+        head.add(Arrays.asList("商品ID", "商品条码", "商品名称", "销售量", "销售金额"));
+
+        List<List<Object>> rows = reportDto.getDataList().stream()
+                .map(item -> Arrays.<Object>asList(
+                        objectConvertToString(item.getGoodsId()),
+                        objectConvertToString(item.getGoodsNo()),
+                        objectConvertToString(item.getGoodsName()),
+                        objectConvertToString(item.getSalesCount()),
+                        objectConvertToString(item.getSalesAmount())))
+                .collect(Collectors.toList());
+
+        ExcelUtil.exportXlsxWithHead(response, "商品单品销量报表_" + DateUtil.formatDate(new Date(), "yyyy.MM.dd_HHmm"), "单品销量", head, rows);
+        logger.info("导出商品单品销量报表成功...");
     }
 }

@@ -6,6 +6,7 @@ import com.fuint.common.enums.StatusEnum;
 import com.fuint.common.service.*;
 import com.fuint.common.util.DateUtil;
 import com.fuint.common.util.TimeUtils;
+import com.fuint.repository.bean.GoodsTopBean;
 import com.fuint.repository.mapper.MtGoodsCateMapper;
 import com.fuint.repository.mapper.MtGoodsMapper;
 import com.fuint.repository.mapper.MtOrderGoodsMapper;
@@ -769,5 +770,73 @@ public class ReportServiceImpl implements ReportService {
         dailyCateReportDto.setTotal(total);
 
         return dailyCateReportDto;
+    }
+
+    @Override
+    public GoodsSalesReportDto getGoodsSalesReport(Integer merchantId, List<Integer> storeIds, String startTime, String endTime, Integer page, Integer pageSize) throws ParseException {
+        Date start = StringUtil.isNotEmpty(startTime) ? DateUtil.parseDate(startTime) : null;
+        Date end = StringUtil.isNotEmpty(endTime) ? DateUtil.parseDate(endTime) : null;
+        // 结束日期若为纯日期（不含时间），扩展至当日 23:59:59.999，避免漏掉当天数据
+        if (end != null && StringUtil.isNotEmpty(endTime) && !endTime.contains(":")) {
+            Calendar endCal = Calendar.getInstance();
+            endCal.setTime(end);
+            endCal.set(Calendar.HOUR_OF_DAY, 23);
+            endCal.set(Calendar.MINUTE, 59);
+            endCal.set(Calendar.SECOND, 59);
+            endCal.set(Calendar.MILLISECOND, 999);
+            end = endCal.getTime();
+        }
+
+        GoodsSalesReportDto reportDto = new GoodsSalesReportDto();
+        // 店铺权限收敛：仅统计当前商户下有权限的店铺
+        List<MtStore> storeList = storeService.getStoreListByIds(merchantId, storeIds);
+        List<Integer> legalStoreIds = new ArrayList<>();
+        if (storeList != null) {
+            for (MtStore store : storeList) {
+                legalStoreIds.add(store.getId());
+            }
+        }
+        if (legalStoreIds.isEmpty()) {
+            reportDto.setDataList(new ArrayList<>());
+            reportDto.setTotal(0);
+            reportDto.setTotalSalesCount(0);
+            reportDto.setTotalSalesAmount(new BigDecimal("0"));
+            return reportDto;
+        }
+
+        List<GoodsTopBean> allList = mtOrderGoodsMapper.getGoodsSalesReport(merchantId, legalStoreIds, start, end);
+        List<GoodsSalesItemDto> allDataList = new ArrayList<>();
+        Integer totalSalesCount = 0;
+        BigDecimal totalSalesAmount = new BigDecimal("0");
+        if (allList != null) {
+            for (GoodsTopBean bean : allList) {
+                GoodsSalesItemDto item = new GoodsSalesItemDto();
+                item.setGoodsId(bean.getId());
+                item.setGoodsNo(bean.getGoodsNo());
+                item.setGoodsName(bean.getName());
+                item.setSalesCount(bean.getNum() == null ? 0 : bean.getNum());
+                item.setSalesAmount(bean.getAmount() == null ? new BigDecimal("0") : bean.getAmount());
+                allDataList.add(item);
+                totalSalesCount += item.getSalesCount();
+                totalSalesAmount = totalSalesAmount.add(item.getSalesAmount());
+            }
+        }
+
+        // SQL 已按销量倒序，此处内存分页
+        int currentPage = (page == null || page < 1) ? 1 : page;
+        int size = (pageSize == null || pageSize < 1) ? 20 : pageSize;
+        int total = allDataList.size();
+        int startIndex = (currentPage - 1) * size;
+        int endIndex = Math.min(startIndex + size, total);
+        List<GoodsSalesItemDto> dataList = new ArrayList<>();
+        if (startIndex < total) {
+            dataList = allDataList.subList(startIndex, endIndex);
+        }
+
+        reportDto.setTotalSalesCount(totalSalesCount);
+        reportDto.setTotalSalesAmount(totalSalesAmount);
+        reportDto.setDataList(dataList);
+        reportDto.setTotal(total);
+        return reportDto;
     }
 }

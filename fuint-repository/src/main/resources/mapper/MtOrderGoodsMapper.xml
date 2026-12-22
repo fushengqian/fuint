@@ -2,4 +2,37 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.fuint.repository.mapper.MtOrderGoodsMapper">
 
+    <select id="getGoodsSalesReport" resultType="com.fuint.repository.bean.GoodsTopBean">
+        SELECT
+            g.ID AS id,
+            g.GOODS_NO AS goodsNo,
+            g.NAME AS name,
+            SUM(og.NUM) AS num,
+            SUM(og.PRICE * og.NUM) AS amount
+        FROM mt_order_goods og
+        INNER JOIN mt_order ord ON og.ORDER_ID = ord.ID
+        INNER JOIN mt_goods g ON og.GOODS_ID = g.ID
+        WHERE og.STATUS = 'A'
+          AND ord.PAY_STATUS = 'B'
+          AND ord.STATUS NOT IN ('C', 'G', 'H')
+        <if test="merchantId != null and merchantId > 0">
+            AND ord.MERCHANT_ID = #{merchantId}
+        </if>
+        <if test="storeIds != null and storeIds.size() > 0">
+            AND ord.STORE_ID IN
+            <foreach collection="storeIds" item="storeId" open="(" separator="," close=")">
+                #{storeId}
+            </foreach>
+        </if>
+        <if test="startTime != null">
+            AND ord.CREATE_TIME &gt;= #{startTime}
+        </if>
+        <if test="endTime != null">
+            AND ord.CREATE_TIME &lt;= #{endTime}
+        </if>
+        GROUP BY g.ID, g.GOODS_NO, g.NAME
+        HAVING SUM(og.NUM) &gt; 0
+        ORDER BY SUM(og.NUM) DESC, g.ID ASC
+    </select>
+
 </mapper>
