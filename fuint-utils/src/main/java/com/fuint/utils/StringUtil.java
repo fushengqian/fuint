@@ -4137,7 +4137,7 @@ public class StringUtil {
      * @return 两字符串开始产生差异的索引值，如果两字符串相同，则返回<code>-1</code>
      */
     public static int indexOfDifference(String str1, String str2) {
-        if (StringUtil.equals(str1, str2)|| (StringUtil.isBlank(str1)) || (StringUtil.isBlank(str2))) {
+        if (str1 == null || str2 == null || StringUtil.equals(str1, str2)) {
             return -1;
         }
 
