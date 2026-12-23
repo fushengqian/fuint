@@ -1680,8 +1680,9 @@ public class OrderServiceImpl extends ServiceImpl<MtOrderMapper, MtOrder> implem
                 mtOrder.setConfirmStatus(YesOrNoEnum.YES.getKey());
                 mtOrder.setConfirmTime(new Date());
                 mtOrder.setConfirmRemark(orderDto.getConfirmRemark());
-                if (StringUtil.isNotBlank(orderDto.getVerifyImage())) {
-                    mtOrder.setVerifyImage(orderDto.getVerifyImage());
+                String verifyImage = sanitizeVerifyImage(orderDto.getVerifyImage());
+                if (StringUtil.isNotBlank(verifyImage)) {
+                    mtOrder.setVerifyImage(verifyImage);
                 }
                 mtOrder.setStatus(OrderStatusEnum.COMPLETE.getKey());
             } else {
@@ -2024,6 +2025,28 @@ public class OrderServiceImpl extends ServiceImpl<MtOrderMapper, MtOrder> implem
      * @param  getPayStatus 是否获取支付状态
      * @return UserOrderDto
      * */
+    /**
+     * 清洗核销照片：过滤无效值，剥离图片域名前缀，统一存相对路径（多张逗号分隔）
+     */
+    private String sanitizeVerifyImage(String raw) {
+        if (StringUtil.isBlank(raw)) {
+            return "";
+        }
+        String baseImage = settingService.getUploadBasePath();
+        List<String> images = new ArrayList<>();
+        for (String item : raw.split(",")) {
+            String img = item.trim();
+            if (StringUtil.isBlank(img) || img.contains("[object Object]")) {
+                continue;
+            }
+            if (StringUtil.isNotEmpty(baseImage) && img.indexOf(baseImage) == 0) {
+                img = img.substring(baseImage.length());
+            }
+            images.add(img);
+        }
+        return String.join(",", images);
+    }
+
     private UserOrderDto getOrderDetail(MtOrder orderInfo, boolean needAddress, boolean getPayStatus) {
         UserOrderDto userOrderDto = new UserOrderDto();
 
@@ -2047,7 +2070,6 @@ public class OrderServiceImpl extends ServiceImpl<MtOrderMapper, MtOrder> implem
         userOrderDto.setDeliveryFee(orderInfo.getDeliveryFee());
         userOrderDto.setPlatform(orderInfo.getPlatform());
         userOrderDto.setConfirmRemark(orderInfo.getConfirmRemark());
-        userOrderDto.setVerifyImage(orderInfo.getVerifyImage());
         userOrderDto.setConfirmStatus(orderInfo.getConfirmStatus());
         if (orderInfo.getConfirmTime() != null) {
             userOrderDto.setConfirmTime(DateUtil.formatDate(orderInfo.getConfirmTime(), "yyyy.MM.dd HH:mm"));
@@ -2121,6 +2143,23 @@ public class OrderServiceImpl extends ServiceImpl<MtOrderMapper, MtOrder> implem
 
         List<OrderGoodsDto> goodsList = new ArrayList<>();
         String baseImage = settingService.getUploadBasePath();
+
+        // 核销照片：统一拼接图片前缀（兼容相对路径与完整URL）
+        String verifyImage = orderInfo.getVerifyImage();
+        if (StringUtil.isNotBlank(verifyImage)) {
+            List<String> imageUrls = new ArrayList<>();
+            for (String img : verifyImage.split(",")) {
+                String url = img.trim();
+                if (StringUtil.isBlank(url)) {
+                    continue;
+                }
+                if (url.indexOf("http") != 0 && StringUtil.isNotEmpty(baseImage) && url.indexOf(baseImage) != 0) {
+                    url = baseImage + url;
+                }
+                imageUrls.add(url);
+            }
+            userOrderDto.setVerifyImage(String.join(",", imageUrls));
+        }
 
         // 储值卡的订单
         if (orderInfo.getType().equals(OrderTypeEnum.PRESTORE.getKey())) {

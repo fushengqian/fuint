@@ -82,6 +82,11 @@ public class RefundServiceImpl extends ServiceImpl<MtRefundMapper, MtRefund> imp
     private OrderService orderService;
 
     /**
+     * 系统设置服务接口
+     * */
+    private SettingService settingService;
+
+    /**
      * 订单支付单服务接口
      * */
     private OrderPayService orderPayService;
@@ -248,8 +253,7 @@ public class RefundServiceImpl extends ServiceImpl<MtRefundMapper, MtRefund> imp
                  BeanUtils.copyProperties(mtRefund, refundDto);
                  UserOrderDto orderDto = orderService.getOrderById(mtRefund.getOrderId());
                  if (mtRefund.getImages() != null && StringUtil.isNotEmpty(mtRefund.getImages())) {
-                     List<String> images = Arrays.asList(mtRefund.getImages().split(",").clone());
-                     refundDto.setImageList(images);
+                     refundDto.setImageList(buildRefundImageList(mtRefund.getImages()));
                  }
                  refundDto.setOrderInfo(orderDto);
                  refundDto.setCreateTime(DateUtil.formatDate(mtRefund.getCreateTime(), "yyyy.MM.dd HH:mm"));
@@ -341,6 +345,28 @@ public class RefundServiceImpl extends ServiceImpl<MtRefundMapper, MtRefund> imp
      * @param  id 售后订单ID
      * @return
      */
+    /**
+     * 组装售后凭证图片访问地址：相对路径拼上传前缀，已是完整URL则保留，过滤无效数据
+     */
+    private List<String> buildRefundImageList(String raw) {
+        String basePath = settingService.getUploadBasePath();
+        List<String> images = new ArrayList<>();
+        if (StringUtil.isBlank(raw)) {
+            return images;
+        }
+        for (String item : raw.split(",")) {
+            String img = item.trim();
+            if (StringUtil.isBlank(img) || img.contains("[object Object]")) {
+                continue;
+            }
+            if (img.indexOf("http") != 0 && StringUtil.isNotEmpty(basePath) && img.indexOf(basePath) != 0) {
+                img = basePath + img;
+            }
+            images.add(img);
+        }
+        return images;
+    }
+
     @Override
     public RefundDto getRefundById(Integer id) {
         MtRefund mtRefund = mtRefundMapper.selectById(id);
@@ -349,8 +375,7 @@ public class RefundServiceImpl extends ServiceImpl<MtRefundMapper, MtRefund> imp
             BeanUtils.copyProperties(mtRefund, refundDto);
             UserOrderDto orderDto = orderService.getOrderById(mtRefund.getOrderId());
             if (mtRefund.getImages() != null && StringUtil.isNotEmpty(mtRefund.getImages())) {
-                List<String> images = Arrays.asList(mtRefund.getImages().split(",").clone());
-                refundDto.setImageList(images);
+                refundDto.setImageList(buildRefundImageList(mtRefund.getImages()));
             }
             refundDto.setOrderInfo(orderDto);
             // 退货地址
