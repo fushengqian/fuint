@@ -526,7 +526,7 @@ public class PageDecorateServiceImpl extends ServiceImpl<MtPageMapper, MtPage> i
     }
 
     /**
-     * 回填商品推荐组件中商品的最新销量（取自 mt_goods.INIT_SALE，与小程序商品列表/详情口径一致）
+     * 刷新商品推荐组件商品快照：过滤已删除/下架商品，回填最新价格与销量（取自 mt_goods.INIT_SALE，与小程序商品列表/详情口径一致）
      */
     private void fillGoodsSales(PageDecorationDto pageDto) {
         if (pageDto == null || pageDto.getComponents() == null || pageDto.getComponents().size() == 0) {
@@ -556,16 +556,19 @@ public class PageDecorateServiceImpl extends ServiceImpl<MtPageMapper, MtPage> i
             if (goodsIds.size() == 0) {
                 continue;
             }
-            List<MtGoods> goodsEntities = mtGoodsMapper.selectList(Wrappers.lambdaQuery(MtGoods.class).in(MtGoods::getId, goodsIds));
+            // 仅查询上架商品，已删除(D)/下架(N)/过期(C)/待审核(U)一并排除
+            List<MtGoods> goodsEntities = mtGoodsMapper.selectList(
+                Wrappers.lambdaQuery(MtGoods.class)
+                    .in(MtGoods::getId, goodsIds)
+                    .eq(MtGoods::getStatus, StatusEnum.ENABLED.getKey()));
             Map<Integer, MtGoods> goodsMap = new HashMap<>();
             if (goodsEntities != null) {
                 for (MtGoods goodsEntity : goodsEntities) {
                     goodsMap.put(goodsEntity.getId(), goodsEntity);
                 }
             }
-            if (goodsMap.size() == 0) {
-                continue;
-            }
+            // 仅保留上架且存在的商品，已删除/下架商品从快照中移除（会员端首页与后台预览共用此逻辑）
+            List<Object> validGoodsList = new ArrayList<>();
             for (Object obj : goodsList) {
                 if (!(obj instanceof Map)) {
                     continue;
@@ -578,6 +581,13 @@ public class PageDecorateServiceImpl extends ServiceImpl<MtPageMapper, MtPage> i
                 MtGoods goodsEntity = goodsMap.get(((Number) id).intValue());
                 if (goodsEntity == null) {
                     continue;
+                }
+                // 回填名称与图片，避免快照过期
+                if (StringUtil.isNotEmpty(goodsEntity.getName())) {
+                    item.put("name", goodsEntity.getName());
+                }
+                if (StringUtil.isNotEmpty(goodsEntity.getLogo())) {
+                    item.put("logo", goodsEntity.getLogo());
                 }
                 // 回填最新价格（多规格取第一个SKU，与商品列表口径一致）
                 BigDecimal price = goodsEntity.getPrice();
@@ -607,13 +617,14 @@ public class PageDecorateServiceImpl extends ServiceImpl<MtPageMapper, MtPage> i
                     item.put("memberPrice", memberPrice);
                 }
                 Double sale = goodsEntity.getInitSale();
-                if (sale == null) {
-                    continue;
+                if (sale != null) {
+                    int saleInt = (int) Math.round(sale);
+                    item.put("initSale", saleInt);
+                    item.put("saleNum", saleInt);
                 }
-                int saleInt = (int) Math.round(sale);
-                item.put("initSale", saleInt);
-                item.put("saleNum", saleInt);
+                validGoodsList.add(item);
             }
+            data.put("goodsList", validGoodsList);
         }
     }
 
